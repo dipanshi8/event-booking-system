@@ -22,7 +22,7 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - Document connection string `mongodb://localhost:27017/?replicaSet=rs0` in `.env.example`
     - _Requirements: 18.4_
 
-  - [ ] 1.3 Create shared error classes
+  - [x] 1.3 Create shared error classes
     - Write failing unit tests for each error class: `AppError`, `ValidationError`, `AuthenticationError`, `AuthorizationError`, `NotFoundError`, `ConflictError`, `InsufficientSeatsError`, `DuplicateRequestError`, `EventHasBookingsError`
     - Verify each class sets `statusCode`, `code`, and `details` correctly
     - Implement all custom error classes in `src/errors/index.js`
