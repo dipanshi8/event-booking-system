@@ -6,7 +6,7 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
 
 ## Tasks
 
-- [ ] 1. Project scaffolding and infrastructure
+- [x] 1. Project scaffolding and infrastructure
   - [x] 1.1 Initialize backend project structure
     - Create `backend/` directory with `package.json` for Node.js/Express
     - Install dependencies: `express`, `mongoose`, `bcryptjs`, `jsonwebtoken`, `dotenv`, `cors`
@@ -33,12 +33,12 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - Implement `src/middleware/errorHandler.js`
     - _Requirements: 16.1–16.7_
 
-  - [ ] 1.5 Set up integration test helpers (MongoMemoryReplSet)
+  - [x] 1.5 Set up integration test helpers (MongoMemoryReplSet)
     - Create `tests/helpers/db.js` with `beforeAll`/`afterAll`/`beforeEach` hooks using `MongoMemoryReplSet` for transaction support
     - Verify replica set is started and `mongoose.connect` succeeds in a smoke test
     - _Requirements: 18.4_
 
-  - [ ] 1.6 Initialize frontend project structure
+  - [x] 1.6 Initialize frontend project structure
     - Scaffold `frontend/` with Vite + React template: `npm create vite@latest frontend -- --template react`
     - Install Tailwind CSS and configure `tailwind.config.js` and `postcss.config.js`
     - Install `react-router-dom` and `axios`

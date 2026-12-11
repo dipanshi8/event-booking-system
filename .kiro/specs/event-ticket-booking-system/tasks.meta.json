@@ -58,6 +58,47 @@
         "chatSessionId": "sess_1b77c765-cb13-41af-849a-6c6e8bcab827",
         "timestamp": 1797004049602
       }
+    ],
+    "1.5 Set up integration test helpers (MongoMemoryReplSet)": [
+      {
+        "executionId": "c27fabec-ce43-43f6-a579-ccf36599e81e",
+        "chatSessionId": "sess_acaae888-5fbf-4579-9be4-fc3e58dd977d",
+        "timestamp": 1797004198346
+      },
+      {
+        "executionId": "c27fabec-ce43-43f6-a579-ccf36599e81e",
+        "chatSessionId": "sess_acaae888-5fbf-4579-9be4-fc3e58dd977d",
+        "timestamp": 1797004634392
+      },
+      {
+        "executionId": "a5d76c46-0841-4e55-bdfb-58c0c039b380",
+        "chatSessionId": "sess_acaae888-5fbf-4579-9be4-fc3e58dd977d",
+        "timestamp": 1797005100851
+      },
+      {
+        "executionId": "a5d76c46-0841-4e55-bdfb-58c0c039b380",
+        "chatSessionId": "sess_acaae888-5fbf-4579-9be4-fc3e58dd977d",
+        "timestamp": 1797005145208
+      }
+    ],
+    "1.6 Initialize frontend project structure": [
+      {
+        "executionId": "73ffd743-c431-4ae3-bcce-06a326ed5f6d",
+        "chatSessionId": "sess_3744c196-e74b-4f2c-b847-95ddaed09a23",
+        "timestamp": 1797005365128
+      },
+      {
+        "executionId": "73ffd743-c431-4ae3-bcce-06a326ed5f6d",
+        "chatSessionId": "sess_3744c196-e74b-4f2c-b847-95ddaed09a23",
+        "timestamp": 1797005773646
+      }
+    ],
+    "1. Project scaffolding and infrastructure": [
+      {
+        "executionId": "73ffd743-c431-4ae3-bcce-06a326ed5f6d",
+        "chatSessionId": "sess_3744c196-e74b-4f2c-b847-95ddaed09a23",
+        "timestamp": 1797005774002
+      }
     ]
   }
 }
