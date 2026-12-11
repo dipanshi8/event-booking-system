@@ -49,7 +49,7 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - _Requirements: (frontend baseline)_
 
 - [ ] 2. User model and authentication service
-  - [ ] 2.1 Write failing unit tests for User model
+  - [x] 2.1 Write failing unit tests for User model
     - Test schema enforcement: unique email, lowercase/trim transform, password stored as hash, default role `'user'`, required fields
     - Test that duplicate email insert throws a MongoDB unique index error
     - _Requirements: 1.1, 1.2, 1.5_
