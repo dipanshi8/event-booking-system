@@ -7,7 +7,7 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
 ## Tasks
 
 - [ ] 1. Project scaffolding and infrastructure
-  - [ ] 1.1 Initialize backend project structure
+  - [x] 1.1 Initialize backend project structure
     - Create `backend/` directory with `package.json` for Node.js/Express
     - Install dependencies: `express`, `mongoose`, `bcryptjs`, `jsonwebtoken`, `dotenv`, `cors`
     - Install dev dependencies: `vitest`, `supertest`, `fast-check`, `mongodb-memory-server`, `@types/*`
