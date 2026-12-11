@@ -7,9 +7,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test:unit": "vitest run --config vitest.config.js --project unit",
-    "test:property": "vitest run --config vitest.config.js --project property",
-    "test:integration": "vitest run --config vitest.config.js --project integration",
+    "test:unit": "vitest run --project unit",
+    "test:property": "vitest run --project property",
+    "test:integration": "vitest run --project integration",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
