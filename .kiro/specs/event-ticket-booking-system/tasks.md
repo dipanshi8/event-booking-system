@@ -28,7 +28,7 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - Implement all custom error classes in `src/errors/index.js`
     - _Requirements: 15.1, 16.1–16.7_
 
-  - [ ] 1.4 Create centralized error handler middleware
+  - [x] 1.4 Create centralized error handler middleware
     - Write failing unit tests for `errorHandler`: 500 response sanitizes message, 4xx responses forward `err.message`, development mode includes stack trace
     - Implement `src/middleware/errorHandler.js`
     - _Requirements: 16.1–16.7_
