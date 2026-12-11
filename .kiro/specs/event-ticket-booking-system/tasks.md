@@ -16,7 +16,7 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - Add npm scripts: `test:unit`, `test:property`, `test:integration`, `test:coverage`
     - _Requirements: 18.4_
 
-  - [ ] 1.2 Create Docker Compose file for MongoDB replica set
+  - [x] 1.2 Create Docker Compose file for MongoDB replica set
     - Write `docker-compose.yml` with `mongo` service (`mongod --replSet rs0`) and `mongo-init` service that runs `rs.initiate()`
     - Add health check on `mongo` and `depends_on` condition on `mongo-init`
     - Document connection string `mongodb://localhost:27017/?replicaSet=rs0` in `.env.example`
