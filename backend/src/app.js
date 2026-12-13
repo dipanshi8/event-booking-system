@@ -11,6 +11,7 @@ import express from 'express';
 import cors from 'cors';
 import authRouter from './routes/auth.js';
 import eventsRouter from './routes/events.js';
+import bookingsRouter from './routes/bookings.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -22,6 +23,7 @@ app.use(express.json());
 // --- Routes ---
 app.use('/auth', authRouter);
 app.use('/events', eventsRouter);
+app.use('/bookings', bookingsRouter);
 
 // --- Error handler (must be last) ---
 app.use(errorHandler);

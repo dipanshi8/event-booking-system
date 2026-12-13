@@ -39,11 +39,11 @@ function isDuplicateKeyError(err) {
 /**
  * Create a booking for the given event.
  *
- * All writes happen inside a single transaction (Requirement 18.1):
- *   1. Insert a BookingRequest guard entry (duplicate detection, Req 12.2)
- *      — on a duplicate-key collision, an active entry rejects the request
- *        with DuplicateRequestError (Req 12.1), while an expired entry is
- *        deleted and re-inserted inside the same transaction (Req 12.3)
+ * All seat/booking writes happen inside a single transaction (Requirement 18.1):
+ *   1. Insert a BookingRequest guard entry before the transaction (duplicate
+ *      detection, Req 12.2) — on a duplicate-key collision, an active entry
+ *      rejects the request with DuplicateRequestError (Req 12.1), while an
+ *      expired entry is deleted and re-inserted (Req 12.3)
  *   2. Atomically decrement availableSeats with a guarded $inc that can
  *      never drive the counter negative (Requirements 10.3, 11.1, 11.2)
  *   3. Insert the Booking with a snapshot of the event at booking time
@@ -73,39 +73,43 @@ export async function createBooking(userId, eventCode, quantity) {
     throw new ValidationError('Quantity must be a positive integer');
   }
 
+  // ------------------------------------------------------------------
+  // Step 1 — duplicate-request guard (Requirements 12.1–12.3)
+  // ------------------------------------------------------------------
+  // The guard insert runs OUTSIDE the booking transaction on purpose: a
+  // duplicate-key failure aborts the enclosing MongoDB transaction, which
+  // would make every subsequent operation in that transaction fail. The
+  // compound unique index still guarantees atomic duplicate detection, and a
+  // failed booking removes its guard entry below so it never blocks retries.
+  const expiresAt = new Date(Date.now() + 5000);
+  const guardDoc = { userId, eventCode, quantity, expiresAt };
+  let insertedOwnGuard = false;
+
+  try {
+    await BookingRequest.create([guardDoc]);
+    insertedOwnGuard = true;
+  } catch (err) {
+    if (!isDuplicateKeyError(err)) {
+      throw err;
+    }
+
+    const existing = await BookingRequest.findOne({ userId, eventCode, quantity });
+
+    if (existing && existing.expiresAt > new Date()) {
+      // Active guard entry — reject the duplicate submission
+      throw new DuplicateRequestError();
+    }
+
+    // Stale (expired) entry — reclaim it and re-insert a fresh guard
+    await BookingRequest.deleteOne({ userId, eventCode, quantity });
+    await BookingRequest.create([{ ...guardDoc, expiresAt: new Date(Date.now() + 5000) }]);
+    insertedOwnGuard = true;
+  }
+
   const session = await mongoose.startSession();
   session.startTransaction();
 
   try {
-    // ------------------------------------------------------------------
-    // Step 1 — duplicate-request guard (Requirements 12.1–12.3)
-    // ------------------------------------------------------------------
-    const expiresAt = new Date(Date.now() + 5000);
-    const guardDoc = { userId, eventCode, quantity, expiresAt };
-
-    try {
-      await BookingRequest.create(guardDoc, { session });
-    } catch (err) {
-      if (!isDuplicateKeyError(err)) {
-        throw err;
-      }
-
-      const existing = await BookingRequest.findOne(
-        { userId, eventCode, quantity },
-        null,
-        { session }
-      );
-
-      if (existing && existing.expiresAt > new Date()) {
-        // Active guard entry — reject the duplicate submission
-        throw new DuplicateRequestError();
-      }
-
-      // Stale (expired) entry — reclaim it atomically within the transaction
-      await BookingRequest.deleteOne({ userId, eventCode, quantity }, { session });
-      await BookingRequest.create({ ...guardDoc, expiresAt: new Date(Date.now() + 5000) }, { session });
-    }
-
     // ------------------------------------------------------------------
     // Step 2 — event lookup + atomic seat decrement (Requirements 10.8, 11.1, 11.2)
     // ------------------------------------------------------------------
@@ -131,8 +135,8 @@ export async function createBooking(userId, eventCode, quantity) {
     // ------------------------------------------------------------------
     // Step 3 — persist the booking with an event snapshot (Requirements 10.4, 10.5)
     // ------------------------------------------------------------------
-    const booking = await Booking.create(
-      {
+    const createdBooking = await Booking.create(
+      [{
         userId,
         eventCode,
         quantity,
@@ -146,18 +150,28 @@ export async function createBooking(userId, eventCode, quantity) {
           category: updatedEvent.category,
           price: updatedEvent.price,
         },
-      },
+      }],
       { session }
     );
 
     await session.commitTransaction();
     session.endSession();
-    return booking;
+    // Mongoose resolves Model.create() with an array when given an array
+    // input; normalize to the single document either way.
+    return Array.isArray(createdBooking) ? createdBooking[0] : createdBooking;
   } catch (err) {
-    // Full rollback: guard entry, seat decrement, and booking insert are all
-    // undone together (Requirements 12.4, 18.3).
+    // Full rollback: the seat decrement and booking insert are undone together
+    // (Requirements 12.4, 18.3). The guard entry is removed too so a failed
+    // booking never leaves a stale duplicate-request block behind.
     await session.abortTransaction();
     session.endSession();
+    if (insertedOwnGuard) {
+      try {
+        await BookingRequest.deleteOne({ userId, eventCode, quantity });
+      } catch {
+        // Best-effort cleanup — TTL also removes expired guards eventually.
+      }
+    }
     throw err;
   }
 }

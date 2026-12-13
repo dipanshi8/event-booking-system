@@ -178,26 +178,28 @@ describe('bookingService.createBooking — happy path', () => {
 
     await service.createBooking(userId, eventCode, 4);
 
-    expect(mockBooking.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId,
-        eventCode,
-        quantity: 4,
-        totalPrice: eventDoc.price * 4,
-        status: 'confirmed',
-        eventSnapshot: {
-          name: eventDoc.name,
-          date: eventDoc.date,
-          venue: eventDoc.venue,
-          category: eventDoc.category,
-          price: eventDoc.price,
-        },
-      }),
-      expect.objectContaining({ session: mockSession })
-    );
+    expect(mockBooking.create).toHaveBeenCalledTimes(1);
+    const [bookingDocsArg, bookingOpts] = mockBooking.create.mock.calls[0];
+    // Mongoose requires an array payload so the { session } option is honored
+    expect(Array.isArray(bookingDocsArg)).toBe(true);
+    expect(bookingDocsArg[0]).toMatchObject({
+      userId,
+      eventCode,
+      quantity: 4,
+      totalPrice: eventDoc.price * 4,
+      status: 'confirmed',
+      eventSnapshot: {
+        name: eventDoc.name,
+        date: eventDoc.date,
+        venue: eventDoc.venue,
+        category: eventDoc.category,
+        price: eventDoc.price,
+      },
+    });
+    expect(bookingOpts).toMatchObject({ session: mockSession });
   });
 
-  it('inserts a BookingRequest guard entry with a ~5 second expiry inside the transaction (Requirement 12.3)', async () => {
+  it('inserts a BookingRequest guard entry with a ~5 second expiry before the booking transaction (Requirement 12.3)', async () => {
     const service = requireBookingService();
     mockHappyPath(1);
 
@@ -206,12 +208,13 @@ describe('bookingService.createBooking — happy path', () => {
     const after = Date.now();
 
     expect(mockBookingRequest.create).toHaveBeenCalledTimes(1);
-    const [doc, options] = mockBookingRequest.create.mock.calls[0];
-    expect(doc).toMatchObject({ userId, eventCode, quantity: 1 });
-    expect(doc.expiresAt).toBeInstanceOf(Date);
-    expect(doc.expiresAt.getTime()).toBeGreaterThanOrEqual(before + 5000 - 1000);
-    expect(doc.expiresAt.getTime()).toBeLessThanOrEqual(after + 5000 + 1000);
-    expect(options).toMatchObject({ session: mockSession });
+    const [docsArg] = mockBookingRequest.create.mock.calls[0];
+    expect(Array.isArray(docsArg)).toBe(true);
+    const guard = docsArg[0];
+    expect(guard).toMatchObject({ userId, eventCode, quantity: 1 });
+    expect(guard.expiresAt).toBeInstanceOf(Date);
+    expect(guard.expiresAt.getTime()).toBeGreaterThanOrEqual(before + 5000 - 1000);
+    expect(guard.expiresAt.getTime()).toBeLessThanOrEqual(after + 5000 + 1000);
   });
 
   it('commits the transaction on success (Requirement 18.1)', async () => {
@@ -226,17 +229,15 @@ describe('bookingService.createBooking — happy path', () => {
     expect(mockSession.endSession).toHaveBeenCalledTimes(1);
   });
 
-  it('runs every write on the same transaction session (Requirement 18.1)', async () => {
+  it('runs the seat decrement and booking insert on the same transaction session; the guard insert runs on its own atomic write (Requirement 18.1)', async () => {
     const service = requireBookingService();
     mockHappyPath(2);
 
     await service.createBooking(userId, eventCode, 2);
 
-    const [, reqOpts] = mockBookingRequest.create.mock.calls[0];
     const [, , eventOpts] = mockEvent.findOneAndUpdate.mock.calls[0];
     const [, bookingOpts] = mockBooking.create.mock.calls[0];
 
-    expect(reqOpts.session).toBe(mockSession);
     expect(eventOpts.session).toBe(mockSession);
     expect(bookingOpts.session).toBe(mockSession);
   });
@@ -379,6 +380,12 @@ describe('bookingService.createBooking — InsufficientSeatsError', () => {
     expect(mockSession.abortTransaction).toHaveBeenCalledTimes(1);
     expect(mockSession.commitTransaction).not.toHaveBeenCalled();
     expect(mockSession.endSession).toHaveBeenCalledTimes(1);
+    // The failed booking removes its own guard entry so it cannot block retries
+    expect(mockBookingRequest.deleteOne).toHaveBeenCalledWith({
+      userId,
+      eventCode,
+      quantity: 1,
+    });
   });
 });
 
@@ -434,9 +441,7 @@ describe('bookingService.createBooking — DuplicateRequestError: active duplica
     );
 
     expect(mockBookingRequest.findOne).toHaveBeenCalledWith(
-      { userId, eventCode, quantity: 2 },
-      null,
-      expect.objectContaining({ session: mockSession })
+      { userId, eventCode, quantity: 2 }
     );
   });
 
@@ -456,7 +461,7 @@ describe('bookingService.createBooking — DuplicateRequestError: active duplica
     expect(mockBooking.create).not.toHaveBeenCalled();
   });
 
-  it('aborts the transaction when a duplicate is detected (Requirement 18.3)', async () => {
+  it('never starts a booking transaction when a duplicate is detected (Requirement 12.1)', async () => {
     const service = requireBookingService();
 
     mockBookingRequest.create.mockRejectedValue(makeDuplicateKeyError());
@@ -468,9 +473,9 @@ describe('bookingService.createBooking — DuplicateRequestError: active duplica
       DuplicateRequestError
     );
 
-    expect(mockSession.abortTransaction).toHaveBeenCalledTimes(1);
+    expect(mongoose.startSession).not.toHaveBeenCalled();
     expect(mockSession.commitTransaction).not.toHaveBeenCalled();
-    expect(mockSession.endSession).toHaveBeenCalledTimes(1);
+    expect(mockSession.abortTransaction).not.toHaveBeenCalled();
   });
 });
 
@@ -524,8 +529,7 @@ describe('bookingService.createBooking — stale BookingRequest reclaim', () => 
     await service.createBooking(userId, eventCode, 2);
 
     expect(mockBookingRequest.deleteOne).toHaveBeenCalledWith(
-      { userId, eventCode, quantity: 2 },
-      expect.objectContaining({ session: mockSession })
+      { userId, eventCode, quantity: 2 }
     );
   });
 
@@ -639,7 +643,8 @@ describe('bookingService.createBooking — two simultaneous identical requests',
 
     expect(mockBooking.create).toHaveBeenCalledTimes(1);
     expect(mockSession.commitTransaction).toHaveBeenCalledTimes(1);
-    expect(mockSession.abortTransaction).toHaveBeenCalledTimes(1);
+    // The losing duplicate request is rejected before any transaction starts
+    expect(mockSession.abortTransaction).not.toHaveBeenCalled();
   });
 });
 

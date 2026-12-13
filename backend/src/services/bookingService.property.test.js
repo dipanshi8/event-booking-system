@@ -163,7 +163,8 @@ describe('bookingService.createBooking — Property 13: seat decrement is exact'
 
           // Booking persisted with the exact total price
           expect(mockBooking.create).toHaveBeenCalledTimes(1);
-          const [bookingDoc] = mockBooking.create.mock.calls[0];
+          const [bookingDocsArg] = mockBooking.create.mock.calls[0];
+          const bookingDoc = Array.isArray(bookingDocsArg) ? bookingDocsArg[0] : bookingDocsArg;
           expect(bookingDoc.totalPrice).toBeCloseTo(price * quantity, 10);
           expect(bookingDoc.quantity).toBe(quantity);
           expect(bookingDoc.status).toBe('confirmed');
@@ -224,7 +225,13 @@ describe('bookingService.createBooking — Property 18: duplicate request reject
           expect(mockEvent.findOneAndUpdate).not.toHaveBeenCalled();
           expect(mockBooking.create).not.toHaveBeenCalled();
           expect(mockSession.commitTransaction).not.toHaveBeenCalled();
-          expect(mockSession.abortTransaction).toHaveBeenCalledTimes(1);
+          // The duplicate is rejected before any booking transaction starts
+          expect(mongoose.startSession).not.toHaveBeenCalled();
+          expect(mockSession.abortTransaction).not.toHaveBeenCalled();
+          // The existing guard entry is looked up by the compound key
+          expect(mockBookingRequest.findOne).toHaveBeenCalledWith(
+            { userId, eventCode, quantity }
+          );
         }
       ),
       { numRuns: 25 }
