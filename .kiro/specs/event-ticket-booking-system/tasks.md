@@ -65,7 +65,7 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - For any valid `(email, password ≥ 8 chars, name)`, `registerUser` creates a user with `role = 'user'` and a hashed password ≠ the plaintext
     - **Validates: Requirements 1.1, 1.5**
 
-  - [ ] 2.4 Write failing unit tests for `authService.registerUser`
+  - [x] 2.4 Write failing unit tests for `authService.registerUser`
     - Test happy path: returns `{ userId }`, user persisted with `role = 'user'`
     - Test 409 on duplicate email (Property 2)
     - Test 400 on invalid email format (Property 3)
@@ -73,7 +73,7 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - Test 400 on missing required fields
     - _Requirements: 1.1–1.5_
 
-  - [ ] 2.5 Implement `authService.registerUser`
+  - [x] 2.5 Implement `authService.registerUser`
     - Validate email format (regex `local@domain.tld`) and password length ≥ 8
     - Hash password with `bcryptjs`
     - Insert user; catch MongoDB code 11000 and throw `ConflictError`

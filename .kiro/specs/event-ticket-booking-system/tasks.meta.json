@@ -123,6 +123,30 @@
         "chatSessionId": "sess_b4f2b64d-b617-42c7-bdc2-74cf674df7f7",
         "timestamp": 1797006371334
       }
+    ],
+    "2.4 Write failing unit tests for `authService.registerUser`": [
+      {
+        "executionId": "520b324c-03d9-440d-a867-6a01165a2d4e",
+        "chatSessionId": "sess_7d234a92-acde-4e1d-9bfc-722f44743018",
+        "timestamp": 1797155113632
+      },
+      {
+        "executionId": "520b324c-03d9-440d-a867-6a01165a2d4e",
+        "chatSessionId": "sess_7d234a92-acde-4e1d-9bfc-722f44743018",
+        "timestamp": 1797155239448
+      }
+    ],
+    "2.5 Implement `authService.registerUser`": [
+      {
+        "executionId": "72010204-ef24-49aa-acd8-d19641941fc1",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797155435322
+      },
+      {
+        "executionId": "72010204-ef24-49aa-acd8-d19641941fc1",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797155532133
+      }
     ]
   }
 }
