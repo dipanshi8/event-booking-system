@@ -1,15 +1,20 @@
 /**
  * Event detail page.
- * Requirements: 8.3, 16.5
+ * Requirements: 8.3, 10.1–10.8, 12.1, 16.5
  *
  * Fetches GET /events/:eventCode using the route param and renders the event
- * details including availableSeats. A 404 renders a not-found message.
- * The Book button is a placeholder for the booking flow (task 13.1).
+ * details including availableSeats; a 404 renders a not-found message.
+ * Authenticated users get the real booking flow (BookingForm), which is
+ * replaced by the BookingConfirmation view after a successful POST /bookings.
+ * Unauthenticated visitors see a sign-in prompt instead of the form.
  */
 
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getEvent } from '../api/events.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import BookingForm from '../components/BookingForm.jsx';
+import BookingConfirmation from '../components/BookingConfirmation.jsx';
 
 function formatDate(date) {
   try {
@@ -21,9 +26,11 @@ function formatDate(date) {
 
 export default function EventDetailPage() {
   const { eventCode } = useParams();
+  const { isAuthenticated } = useAuth();
   const [event, setEvent] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState(null);
+  const [booking, setBooking] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,6 +39,7 @@ export default function EventDetailPage() {
       setEvent(null);
       setNotFound(false);
       setError(null);
+      setBooking(null);
       try {
         const data = await getEvent(eventCode);
         if (cancelled) return;
@@ -51,6 +59,8 @@ export default function EventDetailPage() {
       cancelled = true;
     };
   }, [eventCode]);
+
+  const seatsAvailable = Number(event?.availableSeats) > 0;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -78,13 +88,21 @@ export default function EventDetailPage() {
               <p>Available seats: {event.availableSeats}</p>
               {event.description && <p className="mt-2">{event.description}</p>}
             </div>
-            <button
-              type="button"
-              disabled={Number(event.availableSeats) <= 0}
-              className="mt-4 bg-blue-600 text-white font-medium py-2 px-4 rounded hover:bg-blue-700 disabled:opacity-50"
-            >
-              Book Tickets
-            </button>
+
+            {booking ? (
+              <BookingConfirmation booking={booking} />
+            ) : !isAuthenticated ? (
+              <p className="mt-4 text-sm text-gray-600">
+                <Link to="/login" className="text-blue-600 underline">
+                  Sign in to book
+                </Link>{' '}
+                tickets for this event.
+              </p>
+            ) : seatsAvailable ? (
+              <BookingForm event={event} onBooked={setBooking} />
+            ) : (
+              <p className="mt-4 text-sm text-gray-600">Sold out.</p>
+            )}
           </div>
         )}
         <p className="mt-4 text-sm">

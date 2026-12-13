@@ -25,6 +25,9 @@ const postMock = client.post;
 const TOKEN_KEY = 'auth_token';
 const USER_KEY = 'auth_user';
 
+// Typing-heavy interaction tests need more headroom than the 5s default.
+vi.setConfig({ testTimeout: 20000 });
+
 function axiosError(status, message) {
   const err = new Error('Request failed');
   err.response = { status, data: { message } };

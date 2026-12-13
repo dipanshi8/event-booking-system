@@ -23,6 +23,9 @@ import client from '../api/client.js';
 
 const postMock = client.post;
 
+// Typing-heavy interaction tests need more headroom than the 5s default.
+vi.setConfig({ testTimeout: 20000 });
+
 function axiosError(status, message) {
   const err = new Error('Request failed');
   err.response = { status, data: { message } };
