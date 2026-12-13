@@ -147,6 +147,813 @@
         "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
         "timestamp": 1797155532133
       }
+    ],
+    "2.7 Write failing unit tests for `authService.loginUser`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156733236
+      },
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156761183
+      },
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156873065
+      }
+    ],
+    "2.8 Implement `authService.loginUser` and `authService.verifyToken`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156733774
+      },
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156879117
+      },
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157393180
+      }
+    ],
+    "2.9 Checkpoint — Ensure all auth service tests pass": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156734180
+      },
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157399682
+      },
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157481269
+      }
+    ],
+    "3.1 Write failing unit tests for `authenticateToken` middleware": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156734671
+      },
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157487694
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157856703
+      }
+    ],
+    "3.2 Implement `authenticateToken` middleware": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156735087
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157933374
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157981291
+      }
+    ],
+    "3.3 Write failing unit tests for `requireAdmin` middleware": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156735334
+      },
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157494350
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157928867
+      }
+    ],
+    "3.4 Implement `requireAdmin` middleware": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156736019
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157994372
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157998080
+      }
+    ],
+    "3.5 Write failing integration tests for `POST /auth/register`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156736223
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158002027
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158175447
+      }
+    ],
+    "3.6 Write failing integration tests for `POST /auth/login`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156736734
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158005468
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158180934
+      }
+    ],
+    "3.7 Implement auth routes and controllers": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156736879
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158186119
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158358676
+      }
+    ],
+    "3.8 Checkpoint — Ensure all auth endpoint and middleware tests pass": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156737071
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158364826
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158478524
+      }
+    ],
+    "4.1 Write failing unit tests for Event model": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156737436
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158483666
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158567358
+      }
+    ],
+    "4.2 Implement Event Mongoose model": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156737720
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158571295
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158619451
+      }
+    ],
+    "4.5 Write failing unit tests for `eventService.createEvent`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156738099
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158622793
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158692559
+      }
+    ],
+    "4.6 Implement `eventService.createEvent`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156738367
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158696065
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158761197
+      }
+    ],
+    "4.8 Write failing unit tests for `eventService.updateEvent`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156738625
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158765595
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797159807661
+      }
+    ],
+    "4.9 Implement `eventService.updateEvent`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156738888
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797159813486
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797159892795
+      }
+    ],
+    "4.11 Write failing unit tests for `eventService.addSeatsToEvent`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156739335
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797159896313
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797159955333
+      }
+    ],
+    "4.12 Implement `eventService.addSeatsToEvent`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156739589
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797159960919
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160009483
+      }
+    ],
+    "4.13 Write failing unit tests for `eventService.deleteEvent`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156739788
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160014958
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160210045
+      }
+    ],
+    "4.14 Implement `eventService.deleteEvent`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156740323
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160216512
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160276352
+      }
+    ],
+    "4.17 Write failing unit tests for `eventService.getUpcomingEvents` and `eventService.getEventByCode`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156740734
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160282034
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160390811
+      }
+    ],
+    "4.18 Implement `eventService.getUpcomingEvents` and `eventService.getEventByCode`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156740915
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160396290
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160460669
+      }
+    ],
+    "4.19 Checkpoint — Ensure all event service tests pass": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156741197
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160466480
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160851165
+      }
+    ],
+    "5.1 Write failing integration tests for admin event endpoints": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156741551
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160857651
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797161328256
+      }
+    ],
+    "5.2 Write failing integration tests for public event endpoints": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156742110
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160862787
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797161332715
+      }
+    ],
+    "5.3 Implement event routes and controllers": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156742347
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797161337696
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797161955984
+      }
+    ],
+    "5.4 Checkpoint — Ensure all event endpoint tests pass": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156742879
+      },
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797161961772
+      }
+    ],
+    "6.1 Write failing unit tests for Booking model": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156743201
+      }
+    ],
+    "6.2 Implement Booking Mongoose model": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156743608
+      }
+    ],
+    "6.3 Write failing unit tests for BookingRequest model": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156743764
+      }
+    ],
+    "6.4 Implement BookingRequest Mongoose model": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156743951
+      }
+    ],
+    "7.6 Write failing unit tests for `bookingService.createBooking`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156744550
+      }
+    ],
+    "7.7 Implement `bookingService.createBooking`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156744715
+      }
+    ],
+    "7.8 Checkpoint — Ensure all booking creation tests pass": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156745099
+      }
+    ],
+    "8.3 Write failing unit tests for `bookingService.cancelBooking`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156745370
+      }
+    ],
+    "8.4 Implement `bookingService.cancelBooking`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156745814
+      }
+    ],
+    "8.5 Write failing unit tests for `bookingService.getUserBookings`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156746101
+      }
+    ],
+    "8.6 Implement `bookingService.getUserBookings`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156746282
+      }
+    ],
+    "8.7 Checkpoint — Ensure all booking service tests pass": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156746637
+      }
+    ],
+    "9.2 Write failing integration tests for `POST /bookings`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156746868
+      }
+    ],
+    "9.3 Write failing integration tests for `DELETE /bookings/:bookingId`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156747223
+      }
+    ],
+    "9.4 Write failing integration tests for `GET /bookings/my-bookings`": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156747481
+      }
+    ],
+    "9.5 Implement booking routes and controllers": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156747759
+      }
+    ],
+    "9.6 Checkpoint — Ensure all booking endpoint tests pass": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156748081
+      }
+    ],
+    "10.1 Write a test that verifies the seed script creates an admin account": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156748240
+      }
+    ],
+    "10.2 Implement admin seed script": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156748600
+      }
+    ],
+    "11.1 Write failing tests for API client module": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156748780
+      }
+    ],
+    "11.2 Implement API client and auth context": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156748933
+      }
+    ],
+    "11.3 Write failing tests for routing and protected route components": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156749206
+      }
+    ],
+    "11.4 Implement routing and protected routes": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156749395
+      }
+    ],
+    "12.1 Write failing tests for Register page": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156749642
+      }
+    ],
+    "12.2 Write failing tests for Login page": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156749971
+      }
+    ],
+    "12.3 Implement Register and Login pages": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156750301
+      }
+    ],
+    "13.1 Write failing tests for Events listing page": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156750465
+      }
+    ],
+    "13.2 Write failing tests for Event detail page": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156750830
+      }
+    ],
+    "13.3 Implement Events listing and Event detail pages": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156751074
+      }
+    ],
+    "14.1 Write failing tests for Booking form": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156751329
+      }
+    ],
+    "14.2 Implement Booking form component and confirmation": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156751475
+      }
+    ],
+    "15.1 Write failing tests for Booking History page": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156751635
+      }
+    ],
+    "15.2 Write failing tests for cancellation flow": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156751987
+      }
+    ],
+    "15.3 Implement Booking History page": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156752172
+      }
+    ],
+    "16.1 Write failing tests for Admin dashboard event list": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156752559
+      }
+    ],
+    "16.2 Write failing tests for admin event forms": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156752705
+      }
+    ],
+    "16.3 Implement Admin dashboard": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156752886
+      }
+    ],
+    "16.4 Checkpoint — Ensure all frontend tests pass": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156753163
+      }
+    ],
+    "17.1 Write failing integration tests for the complete user booking flow": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156753425
+      }
+    ],
+    "17.2 Write failing integration tests for admin event lifecycle": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156753766
+      }
+    ],
+    "17.3 Write failing integration tests for concurrent booking protection": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156753952
+      }
+    ],
+    "17.4 Write failing integration tests for duplicate booking detection": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156754247
+      }
+    ],
+    "17.5 Write failing integration tests for authorization boundaries": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156754447
+      }
+    ],
+    "17.6 Implement any remaining integration test plumbing and run full suite": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156754830
+      }
+    ],
+    "17.7 Final checkpoint — All tests pass": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797156754997
+      }
+    ],
+    "2. User model and authentication service": [
+      {
+        "executionId": "a7d29c22-7d28-4c16-8292-2e870066374a",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797157481430
+      }
+    ],
+    "3. Auth API endpoints and JWT middleware": [
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797158478684
+      }
+    ],
+    "4. Event model and event service": [
+      {
+        "executionId": "3e041d6f-fe33-4a24-984f-201b0be6f626",
+        "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
+        "timestamp": 1797160851421
+      }
     ]
   }
 }

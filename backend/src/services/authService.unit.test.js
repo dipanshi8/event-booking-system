@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ValidationError, ConflictError } from '../errors/index.js';
+import { ValidationError, ConflictError, AuthenticationError } from '../errors/index.js';
 
 // ---------------------------------------------------------------------------
 // Mock setup for User model and bcryptjs
@@ -21,6 +21,13 @@ const mockUser = {
 
 const mockBcrypt = {
   hash: vi.fn(),
+  compare: vi.fn(),
+};
+
+const mockJwt = {
+  sign: vi.fn(),
+  verify: vi.fn(),
+  decode: vi.fn(),
 };
 
 // Mock the modules before importing authService
@@ -31,6 +38,14 @@ vi.mock('../models/User.js', () => ({
 vi.mock('bcryptjs', () => ({
   default: mockBcrypt,
   hash: mockBcrypt.hash,
+  compare: mockBcrypt.compare,
+}));
+
+vi.mock('jsonwebtoken', () => ({
+  default: mockJwt,
+  sign: mockJwt.sign,
+  verify: mockJwt.verify,
+  decode: mockJwt.decode,
 }));
 
 // Lazy import of authService — will fail in red phase
@@ -58,6 +73,8 @@ function requireAuthService() {
 // ---------------------------------------------------------------------------
 beforeEach(() => {
   vi.clearAllMocks();
+  // Ensure JWT_SECRET is always a string for unit tests
+  process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret';
 });
 
 // ---------------------------------------------------------------------------
@@ -473,5 +490,360 @@ describe('authService.registerUser — edge cases', () => {
     await expect(
       service.registerUser('alice@example.com', 'password123', 'Alice')
     ).rejects.toThrow('Bcrypt internal error');
+  });
+});
+
+// ===========================================================================
+// loginUser tests — Task 2.7
+// TDD Red Phase: these tests are written BEFORE loginUser is implemented.
+// They will all fail until `loginUser` is added to authService.js (task 2.8).
+//
+// Requirements: 2.1–2.4
+// ===========================================================================
+
+// ---------------------------------------------------------------------------
+// Additional mock setup for loginUser
+// ---------------------------------------------------------------------------
+
+// Extend the existing mockBcrypt with compare
+mockBcrypt.compare = vi.fn();
+
+// Lazily import loginUser from the same authService module
+// (the module-level `authService` variable already holds the import attempt above;
+//  loginUser may simply not be exported yet — that is what makes these tests red)
+
+// ---------------------------------------------------------------------------
+// Helper to get loginUser or throw if not yet implemented
+// ---------------------------------------------------------------------------
+function requireLoginUser() {
+  if (!authService || typeof authService.loginUser !== 'function') {
+    throw new Error(
+      'loginUser not found — implement authService.loginUser to make these tests pass.'
+    );
+  }
+  return authService.loginUser;
+}
+
+// ---------------------------------------------------------------------------
+// 7. Happy path — valid login (Requirements 2.1, 2.4)
+// ---------------------------------------------------------------------------
+describe('authService.loginUser — happy path', () => {
+  it('returns { token, user } on correct credentials', async () => {
+    const loginUser = requireLoginUser();
+
+    const fakeUser = {
+      _id: 'user-id-login-1',
+      email: 'alice@example.com',
+      name: 'Alice',
+      role: 'user',
+      password: '$2b$10$hashedpassword',
+    };
+    mockUser.findOne.mockResolvedValue(fakeUser);
+    mockBcrypt.compare.mockResolvedValue(true);
+    mockJwt.sign.mockReturnValue('signed.jwt.token');
+
+    const result = await loginUser('alice@example.com', 'password123');
+
+    expect(result).toHaveProperty('token', 'signed.jwt.token');
+    expect(result).toHaveProperty('user');
+  });
+
+  it('JWT is signed with userId and role in the payload (Requirement 2.4)', async () => {
+    const loginUser = requireLoginUser();
+
+    const fakeUser = {
+      _id: 'user-id-login-2',
+      email: 'bob@example.com',
+      name: 'Bob',
+      role: 'user',
+      password: '$2b$10$hashedpassword',
+    };
+    mockUser.findOne.mockResolvedValue(fakeUser);
+    mockBcrypt.compare.mockResolvedValue(true);
+    mockJwt.sign.mockReturnValue('signed.jwt.token.bob');
+
+    await loginUser('bob@example.com', 'password123');
+
+    expect(mockJwt.sign).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-id-login-2',
+        role: 'user',
+      }),
+      expect.any(String), // JWT secret from env
+      expect.anything()   // options (e.g. expiresIn)
+    );
+  });
+
+  it('JWT is signed with the JWT_SECRET env variable', async () => {
+    const loginUser = requireLoginUser();
+
+    process.env.JWT_SECRET = 'test-secret';
+
+    const fakeUser = {
+      _id: 'user-id-login-3',
+      email: 'carol@example.com',
+      name: 'Carol',
+      role: 'admin',
+      password: '$2b$10$hashedpassword',
+    };
+    mockUser.findOne.mockResolvedValue(fakeUser);
+    mockBcrypt.compare.mockResolvedValue(true);
+    mockJwt.sign.mockReturnValue('admin.jwt.token');
+
+    await loginUser('carol@example.com', 'password123');
+
+    expect(mockJwt.sign).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-id-login-3', role: 'admin' }),
+      'test-secret',
+      expect.anything()
+    );
+  });
+
+  it('returned user object does not include the password field', async () => {
+    const loginUser = requireLoginUser();
+
+    const fakeUser = {
+      _id: 'user-id-login-4',
+      email: 'dave@example.com',
+      name: 'Dave',
+      role: 'user',
+      password: '$2b$10$hashedpassword',
+    };
+    mockUser.findOne.mockResolvedValue(fakeUser);
+    mockBcrypt.compare.mockResolvedValue(true);
+    mockJwt.sign.mockReturnValue('dave.token');
+
+    const result = await loginUser('dave@example.com', 'password123');
+
+    expect(result.user).not.toHaveProperty('password');
+  });
+
+  it('looks up the user by email (Requirement 2.1)', async () => {
+    const loginUser = requireLoginUser();
+
+    const fakeUser = {
+      _id: 'user-id-login-5',
+      email: 'eve@example.com',
+      name: 'Eve',
+      role: 'user',
+      password: '$2b$10$hashedpassword',
+    };
+    mockUser.findOne.mockResolvedValue(fakeUser);
+    mockBcrypt.compare.mockResolvedValue(true);
+    mockJwt.sign.mockReturnValue('eve.token');
+
+    await loginUser('eve@example.com', 'password123');
+
+    expect(mockUser.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'eve@example.com' })
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 8. Property 6: Unregistered email → 401 AuthenticationError (Requirement 2.2)
+// ---------------------------------------------------------------------------
+describe('authService.loginUser — unregistered email (Property 6)', () => {
+  it('throws AuthenticationError (401) when email is not found', async () => {
+    const loginUser = requireLoginUser();
+
+    mockUser.findOne.mockResolvedValue(null); // no user found
+
+    await expect(
+      loginUser('ghost@example.com', 'password123')
+    ).rejects.toThrow(AuthenticationError);
+  });
+
+  it('AuthenticationError has statusCode 401 for unknown email', async () => {
+    const loginUser = requireLoginUser();
+
+    mockUser.findOne.mockResolvedValue(null);
+
+    try {
+      await loginUser('nobody@example.com', 'password123');
+      throw new Error('Expected AuthenticationError to be thrown');
+    } catch (err) {
+      expect(err).toBeInstanceOf(AuthenticationError);
+      expect(err.statusCode).toBe(401);
+    }
+  });
+
+  it('AuthenticationError has code "AUTHENTICATION_ERROR" for unknown email', async () => {
+    const loginUser = requireLoginUser();
+
+    mockUser.findOne.mockResolvedValue(null);
+
+    try {
+      await loginUser('phantom@example.com', 'password123');
+      throw new Error('Expected AuthenticationError to be thrown');
+    } catch (err) {
+      expect(err.code).toBe('AUTHENTICATION_ERROR');
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 9. Property 7: Wrong password → 401 AuthenticationError (Requirement 2.3)
+// ---------------------------------------------------------------------------
+describe('authService.loginUser — wrong password (Property 7)', () => {
+  it('throws AuthenticationError (401) when password does not match', async () => {
+    const loginUser = requireLoginUser();
+
+    const fakeUser = {
+      _id: 'user-id-wrongpw',
+      email: 'alice@example.com',
+      name: 'Alice',
+      role: 'user',
+      password: '$2b$10$hashedpassword',
+    };
+    mockUser.findOne.mockResolvedValue(fakeUser);
+    mockBcrypt.compare.mockResolvedValue(false); // password mismatch
+
+    await expect(
+      loginUser('alice@example.com', 'wrongpassword')
+    ).rejects.toThrow(AuthenticationError);
+  });
+
+  it('AuthenticationError has statusCode 401 for wrong password', async () => {
+    const loginUser = requireLoginUser();
+
+    const fakeUser = {
+      _id: 'user-id-wrongpw2',
+      email: 'alice@example.com',
+      name: 'Alice',
+      role: 'user',
+      password: '$2b$10$hashedpassword',
+    };
+    mockUser.findOne.mockResolvedValue(fakeUser);
+    mockBcrypt.compare.mockResolvedValue(false);
+
+    try {
+      await loginUser('alice@example.com', 'wrongpassword');
+      throw new Error('Expected AuthenticationError to be thrown');
+    } catch (err) {
+      expect(err).toBeInstanceOf(AuthenticationError);
+      expect(err.statusCode).toBe(401);
+    }
+  });
+
+  it('AuthenticationError has code "AUTHENTICATION_ERROR" for wrong password', async () => {
+    const loginUser = requireLoginUser();
+
+    const fakeUser = {
+      _id: 'user-id-wrongpw3',
+      email: 'alice@example.com',
+      name: 'Alice',
+      role: 'user',
+      password: '$2b$10$hashedpassword',
+    };
+    mockUser.findOne.mockResolvedValue(fakeUser);
+    mockBcrypt.compare.mockResolvedValue(false);
+
+    try {
+      await loginUser('alice@example.com', 'wrongpassword');
+      throw new Error('Expected AuthenticationError to be thrown');
+    } catch (err) {
+      expect(err.code).toBe('AUTHENTICATION_ERROR');
+    }
+  });
+
+  it('does NOT call jwt.sign when password is wrong', async () => {
+    const loginUser = requireLoginUser();
+
+    const fakeUser = {
+      _id: 'user-id-wrongpw4',
+      email: 'alice@example.com',
+      name: 'Alice',
+      role: 'user',
+      password: '$2b$10$hashedpassword',
+    };
+    mockUser.findOne.mockResolvedValue(fakeUser);
+    mockBcrypt.compare.mockResolvedValue(false);
+
+    await expect(loginUser('alice@example.com', 'badpass')).rejects.toThrow();
+    expect(mockJwt.sign).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 10. Missing fields → 400 ValidationError (Requirement 2.1)
+// ---------------------------------------------------------------------------
+describe('authService.loginUser — missing required fields', () => {
+  it('throws ValidationError (400) when email is missing', async () => {
+    const loginUser = requireLoginUser();
+
+    await expect(
+      loginUser(undefined, 'password123')
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it('throws ValidationError (400) when email is null', async () => {
+    const loginUser = requireLoginUser();
+
+    await expect(
+      loginUser(null, 'password123')
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it('throws ValidationError (400) when email is empty string', async () => {
+    const loginUser = requireLoginUser();
+
+    await expect(
+      loginUser('', 'password123')
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it('throws ValidationError (400) when password is missing', async () => {
+    const loginUser = requireLoginUser();
+
+    await expect(
+      loginUser('alice@example.com', undefined)
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it('throws ValidationError (400) when password is null', async () => {
+    const loginUser = requireLoginUser();
+
+    await expect(
+      loginUser('alice@example.com', null)
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it('throws ValidationError (400) when password is empty string', async () => {
+    const loginUser = requireLoginUser();
+
+    await expect(
+      loginUser('alice@example.com', '')
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it('ValidationError has statusCode 400 for missing email', async () => {
+    const loginUser = requireLoginUser();
+
+    try {
+      await loginUser('', 'password123');
+      throw new Error('Expected ValidationError to be thrown');
+    } catch (err) {
+      expect(err).toBeInstanceOf(ValidationError);
+      expect(err.statusCode).toBe(400);
+    }
+  });
+
+  it('ValidationError has code "VALIDATION_ERROR" for missing password', async () => {
+    const loginUser = requireLoginUser();
+
+    try {
+      await loginUser('alice@example.com', '');
+      throw new Error('Expected ValidationError to be thrown');
+    } catch (err) {
+      expect(err.code).toBe('VALIDATION_ERROR');
+    }
+  });
+
+  it('does NOT call User.findOne when required fields are missing', async () => {
+    const loginUser = requireLoginUser();
+
+    await expect(loginUser('', 'password123')).rejects.toThrow();
+    expect(mockUser.findOne).not.toHaveBeenCalled();
   });
 });

@@ -23,6 +23,9 @@ export default defineWorkspace([
       include: ['tests/**/*.integration.test.js'],
       environment: 'node',
       hookTimeout: 120000,
+      env: {
+        JWT_SECRET: 'test-secret-key-for-integration-tests',
+      },
     },
   },
 ]);
