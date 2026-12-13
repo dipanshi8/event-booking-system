@@ -15,6 +15,8 @@ import {
   NotFoundError,
   InsufficientSeatsError,
   DuplicateRequestError,
+  AuthorizationError,
+  ConflictError,
 } from '../errors/index.js';
 
 // ---------------------------------------------------------------------------
@@ -27,6 +29,9 @@ const mockEvent = vi.hoisted(() => ({
 
 const mockBooking = vi.hoisted(() => ({
   create: vi.fn(),
+  findOne: vi.fn(),
+  findOneAndUpdate: vi.fn(),
+  find: vi.fn(),
 }));
 
 const mockBookingRequest = vi.hoisted(() => ({
@@ -716,5 +721,360 @@ describe('bookingService.createBooking — rollback on late failure', () => {
 
     expect(mockSession.abortTransaction).toHaveBeenCalledTimes(1);
     expect(mockSession.commitTransaction).not.toHaveBeenCalled();
+  });
+});
+
+// ===========================================================================
+// 9. cancelBooking — happy path (Requirements 13.1, 13.2, 18.2, 18.3)
+// ===========================================================================
+const bookingId = 'booking-id-cancel-001';
+const futureEventDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const pastEventDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+const confirmedBooking = {
+  _id: bookingId,
+  userId,
+  eventCode,
+  quantity: 3,
+  totalPrice: eventDoc.price * 3,
+  bookingTimestamp: new Date(Date.now() - 60 * 1000),
+  status: 'confirmed',
+  eventSnapshot: {
+    name: eventDoc.name,
+    date: futureEventDate,
+    venue: eventDoc.venue,
+    category: eventDoc.category,
+    price: eventDoc.price,
+  },
+};
+
+function mockCancelHappyPath() {
+  mockBooking.findOne.mockResolvedValue({ ...confirmedBooking });
+  mockBooking.findOneAndUpdate.mockResolvedValue({
+    ...confirmedBooking,
+    status: 'cancelled',
+    cancellationTimestamp: new Date(),
+  });
+  mockEvent.findOneAndUpdate.mockResolvedValue({
+    ...eventDoc,
+    availableSeats: eventDoc.availableSeats + confirmedBooking.quantity,
+  });
+}
+
+describe('bookingService.cancelBooking — happy path', () => {
+  it('returns the updated booking with status cancelled and a cancellation timestamp', async () => {
+    const service = requireBookingService();
+    mockCancelHappyPath();
+
+    const result = await service.cancelBooking(userId, bookingId);
+
+    expect(result.status).toBe('cancelled');
+    expect(result.cancellationTimestamp).toBeInstanceOf(Date);
+  });
+
+  it('fetches the booking with a transaction-scoped read (Requirement 18.2)', async () => {
+    const service = requireBookingService();
+    mockCancelHappyPath();
+
+    await service.cancelBooking(userId, bookingId);
+
+    expect(mockBooking.findOne).toHaveBeenCalledWith(
+      { _id: bookingId },
+      null,
+      expect.objectContaining({ session: mockSession })
+    );
+  });
+
+  it('flips the status atomically via findOneAndUpdate on the confirmed booking (Requirement 13.1)', async () => {
+    const service = requireBookingService();
+    mockCancelHappyPath();
+
+    await service.cancelBooking(userId, bookingId);
+
+    expect(mockBooking.findOneAndUpdate).toHaveBeenCalledTimes(1);
+    const [filter, update, options] = mockBooking.findOneAndUpdate.mock.calls[0];
+    expect(filter).toEqual({ _id: bookingId, status: 'confirmed' });
+    expect(update.$set.status).toBe('cancelled');
+    expect(update.$set.cancellationTimestamp).toBeInstanceOf(Date);
+    expect(options).toMatchObject({ new: true, session: mockSession });
+  });
+
+  it('restores availableSeats by exactly the booking quantity on the event (Requirement 13.2)', async () => {
+    const service = requireBookingService();
+    mockCancelHappyPath();
+
+    await service.cancelBooking(userId, bookingId);
+
+    expect(mockEvent.findOneAndUpdate).toHaveBeenCalledTimes(1);
+    const [eventFilter, eventUpdate, eventOptions] = mockEvent.findOneAndUpdate.mock.calls[0];
+    expect(eventFilter).toEqual({ eventCode });
+    expect(eventUpdate).toEqual({ $inc: { availableSeats: confirmedBooking.quantity } });
+    expect(eventOptions.session).toBe(mockSession);
+  });
+
+  it('runs the status update and the seat restore on the same transaction session (Requirements 18.2, 18.3)', async () => {
+    const service = requireBookingService();
+    mockCancelHappyPath();
+
+    await service.cancelBooking(userId, bookingId);
+
+    const [, , bookingOpts] = mockBooking.findOneAndUpdate.mock.calls[0];
+    const [, , eventOpts] = mockEvent.findOneAndUpdate.mock.calls[0];
+    expect(bookingOpts.session).toBe(mockSession);
+    expect(eventOpts.session).toBe(mockSession);
+  });
+
+  it('commits the transaction on success and never aborts it', async () => {
+    const service = requireBookingService();
+    mockCancelHappyPath();
+
+    await service.cancelBooking(userId, bookingId);
+
+    expect(mockSession.startTransaction).toHaveBeenCalledTimes(1);
+    expect(mockSession.commitTransaction).toHaveBeenCalledTimes(1);
+    expect(mockSession.abortTransaction).not.toHaveBeenCalled();
+    expect(mockSession.endSession).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ===========================================================================
+// 10. cancelBooking — 404 NotFoundError (Requirement 13.7)
+// ===========================================================================
+describe('bookingService.cancelBooking — NotFoundError: booking missing', () => {
+  it('throws NotFoundError (404) when the booking does not exist', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue(null);
+
+    await expect(service.cancelBooking(userId, 'no-such-booking')).rejects.toThrow(NotFoundError);
+  });
+
+  it('NotFoundError has statusCode 404 and code NOT_FOUND', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue(null);
+
+    try {
+      await service.cancelBooking(userId, bookingId);
+      throw new Error('Expected NotFoundError to be thrown');
+    } catch (err) {
+      expect(err).toBeInstanceOf(NotFoundError);
+      expect(err.statusCode).toBe(404);
+      expect(err.code).toBe('NOT_FOUND');
+    }
+  });
+
+  it('performs no status update and no seat restore, and aborts the transaction', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue(null);
+
+    await expect(service.cancelBooking(userId, bookingId)).rejects.toThrow(NotFoundError);
+
+    expect(mockBooking.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockEvent.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockSession.abortTransaction).toHaveBeenCalledTimes(1);
+    expect(mockSession.commitTransaction).not.toHaveBeenCalled();
+    expect(mockSession.endSession).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ===========================================================================
+// 11. cancelBooking — 403 AuthorizationError (Requirement 13.3)
+// ===========================================================================
+describe('bookingService.cancelBooking — AuthorizationError: not the owner', () => {
+  it('throws AuthorizationError (403) when the booking belongs to a different user', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue({ ...confirmedBooking, userId: 'someone-else' });
+
+    await expect(service.cancelBooking(userId, bookingId)).rejects.toThrow(AuthorizationError);
+  });
+
+  it('AuthorizationError has statusCode 403 and code AUTHORIZATION_ERROR', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue({ ...confirmedBooking, userId: 'someone-else' });
+
+    try {
+      await service.cancelBooking(userId, bookingId);
+      throw new Error('Expected AuthorizationError to be thrown');
+    } catch (err) {
+      expect(err).toBeInstanceOf(AuthorizationError);
+      expect(err.statusCode).toBe(403);
+      expect(err.code).toBe('AUTHORIZATION_ERROR');
+    }
+  });
+
+  it('performs no status update and no seat restore, and aborts the transaction', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue({ ...confirmedBooking, userId: 'someone-else' });
+
+    await expect(service.cancelBooking(userId, bookingId)).rejects.toThrow(AuthorizationError);
+
+    expect(mockBooking.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockEvent.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockSession.abortTransaction).toHaveBeenCalledTimes(1);
+    expect(mockSession.commitTransaction).not.toHaveBeenCalled();
+  });
+});
+
+// ===========================================================================
+// 12. cancelBooking — 400 ValidationError for past events (Requirement 13.4)
+// ===========================================================================
+describe('bookingService.cancelBooking — ValidationError: event already took place', () => {
+  it('throws ValidationError (400) when the event snapshot date is in the past', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue({
+      ...confirmedBooking,
+      eventSnapshot: { ...confirmedBooking.eventSnapshot, date: pastEventDate },
+    });
+
+    await expect(service.cancelBooking(userId, bookingId)).rejects.toThrow(ValidationError);
+  });
+
+  it('ValidationError has statusCode 400 and code VALIDATION_ERROR', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue({
+      ...confirmedBooking,
+      eventSnapshot: { ...confirmedBooking.eventSnapshot, date: pastEventDate },
+    });
+
+    try {
+      await service.cancelBooking(userId, bookingId);
+      throw new Error('Expected ValidationError to be thrown');
+    } catch (err) {
+      expect(err).toBeInstanceOf(ValidationError);
+      expect(err.statusCode).toBe(400);
+      expect(err.code).toBe('VALIDATION_ERROR');
+    }
+  });
+
+  it('falls back to a live Event lookup when the snapshot has no date and still rejects past events', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue({
+      ...confirmedBooking,
+      eventSnapshot: { ...confirmedBooking.eventSnapshot, date: undefined },
+    });
+    mockEvent.findOne.mockResolvedValue({ ...eventDoc, date: pastEventDate });
+
+    await expect(service.cancelBooking(userId, bookingId)).rejects.toThrow(ValidationError);
+  });
+
+  it('performs no status update and no seat restore, and aborts the transaction', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue({
+      ...confirmedBooking,
+      eventSnapshot: { ...confirmedBooking.eventSnapshot, date: pastEventDate },
+    });
+
+    await expect(service.cancelBooking(userId, bookingId)).rejects.toThrow(ValidationError);
+
+    expect(mockBooking.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockEvent.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockSession.abortTransaction).toHaveBeenCalledTimes(1);
+    expect(mockSession.commitTransaction).not.toHaveBeenCalled();
+  });
+});
+
+// ===========================================================================
+// 13. cancelBooking — 409 ConflictError for already-cancelled bookings (Requirement 13.5)
+// ===========================================================================
+describe('bookingService.cancelBooking — ConflictError: already cancelled', () => {
+  it('throws ConflictError (409) when the status update matches no confirmed booking', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue({ ...confirmedBooking });
+    mockBooking.findOneAndUpdate.mockResolvedValue(null); // concurrent cancel won the race
+
+    await expect(service.cancelBooking(userId, bookingId)).rejects.toThrow(ConflictError);
+  });
+
+  it('ConflictError has statusCode 409 and code CONFLICT', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue({ ...confirmedBooking });
+    mockBooking.findOneAndUpdate.mockResolvedValue(null);
+
+    try {
+      await service.cancelBooking(userId, bookingId);
+      throw new Error('Expected ConflictError to be thrown');
+    } catch (err) {
+      expect(err).toBeInstanceOf(ConflictError);
+      expect(err.statusCode).toBe(409);
+      expect(err.code).toBe('CONFLICT');
+    }
+  });
+
+  it('does NOT restore seats and aborts the transaction', async () => {
+    const service = requireBookingService();
+    mockBooking.findOne.mockResolvedValue({ ...confirmedBooking });
+    mockBooking.findOneAndUpdate.mockResolvedValue(null);
+
+    await expect(service.cancelBooking(userId, bookingId)).rejects.toThrow(ConflictError);
+
+    expect(mockEvent.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockSession.abortTransaction).toHaveBeenCalledTimes(1);
+    expect(mockSession.commitTransaction).not.toHaveBeenCalled();
+    expect(mockSession.endSession).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ===========================================================================
+// 14. getUserBookings — history retrieval (Requirements 14.1, 14.2, 14.3, 14.5)
+// ===========================================================================
+function mockBookingFind(docs) {
+  const sortFn = vi.fn().mockResolvedValue(docs);
+  mockBooking.find.mockImplementation(() => ({ sort: sortFn }));
+  return sortFn;
+}
+
+describe('bookingService.getUserBookings', () => {
+  it('queries the user’s bookings sorted by bookingTimestamp descending and returns them with eventSnapshot present', async () => {
+    const service = requireBookingService();
+
+    const docs = [
+      { _id: 'b1', userId, eventCode, quantity: 2, eventSnapshot: confirmedBooking.eventSnapshot },
+      { _id: 'b2', userId, eventCode, quantity: 1, eventSnapshot: confirmedBooking.eventSnapshot },
+    ];
+    const sortFn = mockBookingFind(docs);
+
+    const result = await service.getUserBookings(userId);
+
+    expect(mockBooking.find).toHaveBeenCalledWith({ userId });
+    expect(sortFn).toHaveBeenCalledWith({ bookingTimestamp: -1 });
+    expect(result).toEqual(docs);
+    for (const booking of result) {
+      expect(booking.eventSnapshot).toBeDefined();
+      expect(booking.eventSnapshot.name).toBe(eventDoc.name);
+    }
+  });
+
+  it('returns only the requesting user’s bookings, never another user’s (Requirement 14.5)', async () => {
+    const service = requireBookingService();
+
+    const otherUserId = 'user-id-999';
+    const ownDocs = [
+      { _id: 'own-1', userId, eventSnapshot: confirmedBooking.eventSnapshot },
+      { _id: 'own-2', userId, eventSnapshot: confirmedBooking.eventSnapshot },
+    ];
+    mockBookingFind(ownDocs);
+
+    const result = await service.getUserBookings(userId);
+
+    // The query is scoped strictly to the requesting user
+    expect(mockBooking.find).toHaveBeenCalledTimes(1);
+    expect(mockBooking.find.mock.calls[0][0]).toEqual({ userId });
+    expect(mockBooking.find.mock.calls[0][0]).not.toEqual({ userId: otherUserId });
+
+    // Every returned booking belongs to the requesting user
+    expect(result).toHaveLength(2);
+    for (const booking of result) {
+      expect(booking.userId).toBe(userId);
+      expect(booking.userId).not.toBe(otherUserId);
+    }
+  });
+
+  it('returns an empty array when the user has no bookings', async () => {
+    const service = requireBookingService();
+
+    mockBookingFind([]);
+
+    const result = await service.getUserBookings(userId);
+
+    expect(result).toEqual([]);
   });
 });

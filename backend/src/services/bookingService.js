@@ -163,15 +163,121 @@ export async function createBooking(userId, eventCode, quantity) {
 }
 
 /**
- * Cancel a booking — implemented in task 8.1.
+ * Cancel a booking owned by the given user.
+ *
+ * Runs entirely inside a MongoDB transaction (Requirement 18.2):
+ *   1. Transaction-scoped read of the booking, then ownership and
+ *      future-event checks (Requirements 13.3, 13.4, 13.7)
+ *   2. Atomic status flip confirmed -> cancelled with a cancellation
+ *      timestamp; a null result means a concurrent cancel already won,
+ *      so the request is rejected with ConflictError (Requirement 13.5)
+ *   3. Atomic seat restoration ($inc availableSeats +quantity) so the
+ *      status change and the seat refund commit together or not at all
+ *      (Requirements 13.1, 13.2, 18.3)
+ *
+ * @param {string} userId    - Authenticated user's ID (must own the booking)
+ * @param {string} bookingId  - ID of the booking to cancel
+ * @returns {Promise<object>} The updated booking document
+ * @throws {ValidationError}     400 — missing arguments or the event already took place
+ * @throws {NotFoundError}       404 — booking (or its event) does not exist
+ * @throws {AuthorizationError}  403 — booking belongs to a different user
+ * @throws {ConflictError}       409 — booking is already cancelled
  */
-export async function cancelBooking() {
-  throw new Error('Not implemented: cancelBooking (task 8.1)');
+export async function cancelBooking(userId, bookingId) {
+  // --- Input validation (Requirement 15.1) ---
+  if (!userId) {
+    throw new ValidationError('User ID is required');
+  }
+  if (!bookingId) {
+    throw new ValidationError('Booking ID is required');
+  }
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    // ------------------------------------------------------------------
+    // Step 1 — transaction-scoped booking read + guards (Requirement 18.2)
+    // ------------------------------------------------------------------
+    const booking = await Booking.findOne({ _id: bookingId }, null, { session });
+
+    if (!booking) {
+      throw new NotFoundError('Booking not found');
+    }
+
+    if (String(booking.userId) !== String(userId)) {
+      throw new AuthorizationError('You can only cancel your own bookings');
+    }
+
+    // Past-event check: prefer the snapshot date captured at booking time,
+    // falling back to a live Event lookup when the snapshot carries no date.
+    let eventDate = booking.eventSnapshot?.date;
+    if (!eventDate) {
+      const liveEvent = await Event.findOne({ eventCode: booking.eventCode }, null, { session });
+      eventDate = liveEvent?.date;
+    }
+
+    if (!eventDate || new Date(eventDate).getTime() <= Date.now()) {
+      throw new ValidationError('Past events cannot be cancelled');
+    }
+
+    // ------------------------------------------------------------------
+    // Step 2 — atomic status flip (Requirements 13.1, 13.5)
+    // ------------------------------------------------------------------
+    const cancellationTimestamp = new Date();
+    const updatedBooking = await Booking.findOneAndUpdate(
+      { _id: bookingId, status: 'confirmed' },
+      { $set: { status: 'cancelled', cancellationTimestamp } },
+      { new: true, session }
+    );
+
+    if (!updatedBooking) {
+      // A concurrent cancellation won the race — nothing left to cancel.
+      throw new ConflictError('Booking is already cancelled');
+    }
+
+    // ------------------------------------------------------------------
+    // Step 3 — atomic seat restoration (Requirements 13.2, 18.3)
+    // ------------------------------------------------------------------
+    const restoredEvent = await Event.findOneAndUpdate(
+      { eventCode: booking.eventCode },
+      { $inc: { availableSeats: booking.quantity } },
+      { new: true, session }
+    );
+
+    if (!restoredEvent) {
+      throw new NotFoundError('Event not found');
+    }
+
+    await session.commitTransaction();
+    session.endSession();
+    return updatedBooking;
+  } catch (err) {
+    // Both writes roll back together (Requirements 18.3, 13.2).
+    await session.abortTransaction();
+    session.endSession();
+    throw err;
+  }
 }
 
 /**
- * Retrieve the booking history for a user — implemented in task 8.1.
+ * Retrieve the booking history for a user.
+ *
+ * Returns every booking associated with the user — including cancelled
+ * ones — ordered by bookingTimestamp descending. Each document carries the
+ * denormalized eventSnapshot captured at booking time, so history stays
+ * accurate after event edits or deletion (Requirements 14.1–14.3). The
+ * query is scoped strictly to the requesting user's ID, so another user's
+ * bookings can never leak into the result (Requirement 14.5).
+ *
+ * @param {string} userId - Authenticated user's ID
+ * @returns {Promise<object[]>} The user's bookings, newest first
+ * @throws {ValidationError} 400 — userId is missing
  */
-export async function getUserBookings() {
-  throw new Error('Not implemented: getUserBookings (task 8.1)');
+export async function getUserBookings(userId) {
+  if (!userId) {
+    throw new ValidationError('User ID is required');
+  }
+
+  return Booking.find({ userId }).sort({ bookingTimestamp: -1 });
 }

@@ -22,6 +22,9 @@ const mockEvent = vi.hoisted(() => ({
 
 const mockBooking = vi.hoisted(() => ({
   create: vi.fn(),
+  findOne: vi.fn(),
+  findOneAndUpdate: vi.fn(),
+  find: vi.fn(),
 }));
 
 const mockBookingRequest = vi.hoisted(() => ({
@@ -258,6 +261,159 @@ describe('bookingService.createBooking — Property 18: duplicate request reject
           expect(result).toEqual({ _id: 'booking-no-false-positive' });
           expect(mockBookingRequest.findOne).not.toHaveBeenCalled();
           expect(mockBooking.create).toHaveBeenCalledTimes(1);
+        }
+      ),
+      { numRuns: 25 }
+    );
+  });
+});
+
+// ===========================================================================
+// Feature: event-ticket-booking-system, Property 19: Cancellation Atomically Restores Seats
+// For any confirmed booking with quantity Q, cancelling it sets the booking
+// status to 'cancelled' and issues a single $inc of availableSeats by +Q,
+// with both writes (status update and seat restore) sharing one transaction
+// session that is committed exactly once.
+// Validates: Requirements 13.1, 13.2, 18.2, 18.3
+// ===========================================================================
+describe('bookingService.cancelBooking — Property 19: cancellation atomically restores seats', () => {
+  it('always cancels via one guarded status update plus one exact seat restoration inside a single committed transaction', async () => {
+    const service = requireBookingService();
+
+    await fc.assert(
+      fc.asyncProperty(
+        arbitraryEventCode,
+        arbitraryQuantity,
+        arbitraryPrice,
+        async (eventCode, quantity, price) => {
+          vi.clearAllMocks();
+          mongoose.startSession.mockResolvedValue(mockSession);
+
+          const bookingId = 'booking-prop-19';
+          const ownerId = 'prop-user-19';
+          const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+          const confirmedBooking = {
+            _id: bookingId,
+            userId: ownerId,
+            eventCode,
+            quantity,
+            status: 'confirmed',
+            eventSnapshot: {
+              name: 'Prop Nineteen Concert',
+              date: futureDate,
+              venue: 'Property Hall',
+              category: 'Music',
+              price,
+            },
+          };
+
+          mockBooking.findOne.mockResolvedValue(confirmedBooking);
+          const cancelledBooking = {
+            ...confirmedBooking,
+            status: 'cancelled',
+            cancellationTimestamp: new Date(),
+          };
+          mockBooking.findOneAndUpdate.mockResolvedValue(cancelledBooking);
+          mockEvent.findOneAndUpdate.mockResolvedValue({ eventCode, availableSeats: quantity });
+
+          const result = await service.cancelBooking(ownerId, bookingId);
+
+          // Status flip is the guarded atomic update on the confirmed booking
+          expect(mockBooking.findOneAndUpdate).toHaveBeenCalledTimes(1);
+          const [bookingFilter, bookingUpdate, bookingOptions] =
+            mockBooking.findOneAndUpdate.mock.calls[0];
+          expect(bookingFilter).toEqual({ _id: bookingId, status: 'confirmed' });
+          expect(bookingUpdate.$set.status).toBe('cancelled');
+          expect(bookingUpdate.$set.cancellationTimestamp).toBeInstanceOf(Date);
+
+          // Seat restoration is a single exact $inc of availableSeats by Q
+          expect(mockEvent.findOneAndUpdate).toHaveBeenCalledTimes(1);
+          const [eventFilter, eventUpdate, eventOptions] = mockEvent.findOneAndUpdate.mock.calls[0];
+          expect(eventFilter).toEqual({ eventCode });
+          expect(eventUpdate).toEqual({ $inc: { availableSeats: quantity } });
+
+          // Both writes share the same transaction session, committed once
+          expect(bookingOptions.session).toBe(mockSession);
+          expect(eventOptions.session).toBe(mockSession);
+          expect(mockSession.commitTransaction).toHaveBeenCalledTimes(1);
+          expect(mockSession.abortTransaction).not.toHaveBeenCalled();
+
+          expect(result.status).toBe('cancelled');
+        }
+      ),
+      { numRuns: 25 }
+    );
+  });
+});
+
+// ===========================================================================
+// Feature: event-ticket-booking-system, Property 20: Booking History Isolation
+// For any two distinct users A and B, getUserBookings(B) queries strictly by
+// B's userId (never A's) and every returned booking belongs to B, each
+// carrying its eventSnapshot.
+// Validates: Requirements 14.1, 14.2, 14.5
+// ===========================================================================
+describe('bookingService.getUserBookings — Property 20: booking history isolation', () => {
+  it('never returns another user’s bookings and always scopes the history query to the requesting user', async () => {
+    const service = requireBookingService();
+
+    await fc.assert(
+      fc.asyncProperty(
+        arbitraryNonEmptyString,
+        arbitraryNonEmptyString,
+        arbitraryEventCode,
+        fc.integer({ min: 1, max: 6 }),
+        async (userA, userB, eventCode, bookingCount) => {
+          // Guarantee the two generated user IDs are distinct
+          const userIdA = userA;
+          const userIdB = userB === userIdA ? `${userB}-distinct` : userB;
+
+          vi.clearAllMocks();
+          mongoose.startSession.mockResolvedValue(mockSession);
+
+          const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          const snapshot = {
+            name: 'Prop Twenty Concert',
+            date: futureDate,
+            venue: 'Property Hall',
+            category: 'Music',
+            price: 42,
+          };
+
+          const userBDocs = Array.from({ length: bookingCount }, (_, i) => ({
+            _id: `booking-prop-20-${i}`,
+            userId: userIdB,
+            eventCode,
+            quantity: i + 1,
+            totalPrice: 42 * (i + 1),
+            status: i % 2 === 0 ? 'confirmed' : 'cancelled',
+            eventSnapshot: snapshot,
+          }));
+
+          const sortFn = vi.fn().mockResolvedValue(userBDocs);
+          mockBooking.find.mockImplementation(() => ({ sort: sortFn }));
+
+          const result = await service.getUserBookings(userIdB);
+
+          // The history query is scoped strictly to user B, never user A
+          expect(mockBooking.find).toHaveBeenCalledTimes(1);
+          const queryArg = mockBooking.find.mock.calls[0][0];
+          expect(queryArg).toEqual({ userId: userIdB });
+          expect(queryArg).not.toEqual({ userId: userIdA });
+          expect(JSON.stringify(queryArg)).not.toContain(JSON.stringify(userIdA));
+
+          // Sorted newest-first
+          expect(sortFn).toHaveBeenCalledWith({ bookingTimestamp: -1 });
+
+          // Every returned booking belongs to user B and carries its snapshot
+          expect(result).toHaveLength(bookingCount);
+          for (const booking of result) {
+            expect(booking.userId).toBe(userIdB);
+            expect(booking.userId).not.toBe(userIdA);
+            expect(booking.eventSnapshot).toBeDefined();
+            expect(booking.eventSnapshot.name).toBe(snapshot.name);
+          }
         }
       ),
       { numRuns: 25 }
