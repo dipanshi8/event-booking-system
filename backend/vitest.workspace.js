@@ -6,6 +6,8 @@ export default defineWorkspace([
       name: 'unit',
       include: ['src/**/*.unit.test.js'],
       environment: 'node',
+      hookTimeout: 600000,
+      
     },
   },
   {

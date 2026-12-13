@@ -54,7 +54,7 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - Test that duplicate email insert throws a MongoDB unique index error
     - _Requirements: 1.1, 1.2, 1.5_
 
-  - [ ] 2.2 Implement User Mongoose model
+  - [x] 2.2 Implement User Mongoose model
     - Define schema with fields: `email` (unique, lowercase, trimmed), `password` (bcrypt hash), `name`, `role` (enum `['user','admin']`, default `'user'`), timestamps
     - Add unique index on `email`
     - Implement in `src/models/User.js`
