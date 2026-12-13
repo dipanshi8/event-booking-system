@@ -48,3 +48,60 @@ export function getEvent(eventCode) {
     .get(`/events/${encodeURIComponent(eventCode)}`)
     .then((response) => response.data);
 }
+
+/**
+ * GET /events?includePast=1 — admin listing of ALL events, past included.
+ * The backend enforces admin-only access for includePast requests; resolves
+ * with the full event list or rejects with a 401/403 axios-style error.
+ */
+export function getAllEvents() {
+  return client
+    .get('/events', { params: { includePast: 1 } })
+    .then((response) => {
+      const body = response.data;
+      if (Array.isArray(body)) return body;
+      return body?.events ?? [];
+    });
+}
+
+/**
+ * POST /events (admin only).
+ * Resolves with the created event (availableSeats initialized server-side);
+ * rejects with a 400/401/403/409 axios-style error otherwise.
+ */
+export function createEvent(data) {
+  return client.post('/events', data).then((response) => response.data);
+}
+
+/**
+ * PUT /events/:eventCode (admin only).
+ * Resolves with the updated event; rejects with a 400/401/403/404/409
+ * axios-style error otherwise.
+ */
+export function updateEvent(eventCode, data) {
+  return client
+    .put(`/events/${encodeURIComponent(eventCode)}`, data)
+    .then((response) => response.data);
+}
+
+/**
+ * PATCH /events/:eventCode/add-seats (admin only).
+ * Resolves with the updated event (both seat counters incremented);
+ * rejects with a 400/401/403/404 axios-style error otherwise.
+ */
+export function addSeats(eventCode, seatsToAdd) {
+  return client
+    .patch(`/events/${encodeURIComponent(eventCode)}/add-seats`, { seatsToAdd })
+    .then((response) => response.data);
+}
+
+/**
+ * DELETE /events/:eventCode (admin only).
+ * Resolves with { deleted: true }; rejects with a 401/403/404 error, or a
+ * 409 carrying the confirmed-booking count when bookings still exist.
+ */
+export function deleteEvent(eventCode) {
+  return client
+    .delete(`/events/${encodeURIComponent(eventCode)}`)
+    .then((response) => response.data);
+}

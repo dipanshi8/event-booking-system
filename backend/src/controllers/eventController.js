@@ -12,6 +12,7 @@ import * as eventService from '../services/eventService.js';
 /**
  * GET /events
  * Returns upcoming events, optionally filtered by query params.
+ * With ?includePast=1 (admin only) returns ALL events, past included.
  */
 export async function getEvents(req, res, next) {
   try {
@@ -26,7 +27,10 @@ export async function getEvents(req, res, next) {
     if (minPrice !== undefined) filters.minPrice = Number(minPrice);
     if (maxPrice !== undefined) filters.maxPrice = Number(maxPrice);
 
-    const events = await eventService.getUpcomingEvents(filters);
+    // Admin-only full listing (guarded by requireIncludePastAdmin middleware)
+    const includePast = req.query.includePast === '1' || req.query.includePast === 'true';
+
+    const events = await eventService.getUpcomingEvents(filters, { includePast });
     res.status(200).json(events);
   } catch (err) {
     next(err);

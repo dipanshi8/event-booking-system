@@ -14,8 +14,27 @@ import * as eventController from '../controllers/eventController.js';
 
 const router = Router();
 
+/**
+ * GET /events stays public (future-only), but requesting the admin full
+ * listing via ?includePast=1 requires authentication and the admin role.
+ *
+ * Requirements: 4.1–4.7 (admin event management surface), 8.1–8.2 unchanged
+ */
+function requireIncludePastAdmin(req, res, next) {
+  const requested = req.query.includePast;
+  const wantsAll = requested === '1' || requested === 'true';
+  if (!wantsAll) return next();
+
+  authenticateToken(req, res, (err) => {
+    if (err) return next(err);
+    // authenticateToken responds with 401 directly on bad/missing tokens
+    if (res.headersSent) return undefined;
+    return requireAdmin(req, res, next);
+  });
+}
+
 // --- Public routes ---
-router.get('/', eventController.getEvents);
+router.get('/', requireIncludePastAdmin, eventController.getEvents);
 router.get('/:eventCode', eventController.getEventByCode);
 
 // --- Admin-only routes ---

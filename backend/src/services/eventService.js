@@ -216,10 +216,32 @@ export async function deleteEvent(eventCode) {
  * @param {Date|string} [filters.endDate]   - Upper bound on event date (inclusive)
  * @param {number} [filters.minPrice]   - Minimum price (inclusive)
  * @param {number} [filters.maxPrice]   - Maximum price (inclusive)
+ * @param {object} [options]
+ * @param {boolean} [options.includePast] - Admin-only: include past events in
+ *   the listing instead of restricting it to upcoming events
  * @returns {Promise<object[]>}
  */
-export async function getUpcomingEvents(filters = {}) {
-  const query = { date: { $gt: new Date() } };
+export async function getUpcomingEvents(filters = {}, options = {}) {
+  // --- Date criteria ---
+  // Public listing: future-only ($gt now). Admin listing (includePast):
+  // no lower bound beyond the optional startDate filter.
+  const dateRange = {};
+  if (options.includePast !== true) {
+    dateRange.$gt = new Date();
+  }
+
+  if (filters.startDate) {
+    dateRange.$gte = new Date(filters.startDate);
+  }
+
+  if (filters.endDate) {
+    dateRange.$lte = new Date(filters.endDate);
+  }
+
+  const query = {};
+  if (Object.keys(dateRange).length > 0) {
+    query.date = dateRange;
+  }
 
   if (filters.search) {
     query.$or = [

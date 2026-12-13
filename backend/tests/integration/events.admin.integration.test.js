@@ -746,3 +746,108 @@ describe('DELETE /events/:eventCode — delete event (admin only)', () => {
     expect(res.status).toBe(403);
   });
 });
+// ===========================================================================
+// GET /events?includePast=1 — Admin listing of ALL events (including past)
+// Requirements: 4.1–4.7 (admin event management surface); 8.2 stays intact
+// for the public future-only listing.
+// ===========================================================================
+
+describe('GET /events?includePast=1 — admin listing including past events', () => {
+  function adminDaysFromNow(days) {
+    return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  }
+
+  function adminEventSeed(overrides = {}) {
+    return {
+      eventCode: 'ADM-EVT-001',
+      name: 'Admin Event',
+      date: adminDaysFromNow(5),
+      venue: 'Admin Hall',
+      category: 'Music',
+      description: 'Admin seeded event',
+      price: 25,
+      totalCapacity: 40,
+      availableSeats: 40,
+      ...overrides,
+    };
+  }
+
+  async function seedPastAndFutureEvents() {
+    const Event = mongoose.connection.model('Event');
+    await Event.create([
+      adminEventSeed({
+        eventCode: 'ADMPAST01',
+        name: 'Admin Past Event',
+        date: adminDaysFromNow(-3),
+      }),
+      adminEventSeed({
+        eventCode: 'ADMFUT01',
+        name: 'Admin Future Event',
+        date: adminDaysFromNow(3),
+      }),
+    ]);
+  }
+
+  it('returns 200 with both past and future events for an admin', async () => {
+    const { token } = await registerAndLogin({
+      email: 'admin@example.com',
+      name: 'Admin User',
+      role: 'admin',
+    });
+    await seedPastAndFutureEvents();
+
+    const res = await request(app)
+      .get('/events')
+      .query({ includePast: '1' })
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    const events = res.body.events ?? res.body;
+    const names = events.map((e) => e.name);
+    expect(names).toContain('Admin Past Event');
+    expect(names).toContain('Admin Future Event');
+  });
+
+  it('still excludes past events for an admin when includePast is not requested', async () => {
+    const { token } = await registerAndLogin({
+      email: 'admin@example.com',
+      name: 'Admin User',
+      role: 'admin',
+    });
+    await seedPastAndFutureEvents();
+
+    const res = await request(app)
+      .get('/events')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    const events = res.body.events ?? res.body;
+    const names = events.map((e) => e.name);
+    expect(names).toContain('Admin Future Event');
+    expect(names).not.toContain('Admin Past Event');
+  });
+
+  it('returns 401 when includePast is requested without a token', async () => {
+    await seedPastAndFutureEvents();
+
+    const res = await request(app).get('/events').query({ includePast: '1' });
+
+    expect(res.status).toBe(401);
+  });
+
+  it('returns 403 when includePast is requested by a non-admin user', async () => {
+    const { token } = await registerAndLogin({
+      email: 'user@example.com',
+      name: 'Normal User',
+      role: 'user',
+    });
+    await seedPastAndFutureEvents();
+
+    const res = await request(app)
+      .get('/events')
+      .query({ includePast: '1' })
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(403);
+  });
+});
