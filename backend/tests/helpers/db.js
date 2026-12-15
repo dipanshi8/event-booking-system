@@ -1,5 +1,8 @@
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
+import os from 'os';
+import path from 'path';
+import fs from 'fs';
 // Importing the models here registers them on the shared mongoose connection
 // before any test runs, so the index sync below covers every suite that uses
 // this helper — including suites that seed data through those models.
@@ -9,6 +12,38 @@ import '../../src/models/Booking.js';
 import '../../src/models/BookingRequest.js';
 
 let replSet;
+
+/**
+ * Resolve a unique writable temp directory for MongoDB data files.
+ *
+ * On Windows the default system temp (C:\Users\...\AppData\Local\Temp) may
+ * reside on a drive with very little free space. When the workspace root
+ * lives on a different drive (e.g. D:), MongoDB data is written there
+ * instead, then cleaned up on teardown.
+ *
+ * Returns the chosen base temp directory string.
+ */
+function resolveMongoTmpDir() {
+  const osTmp = os.tmpdir();
+  const workspaceRoot = process.cwd(); // vitest sets cwd to the project root
+
+  const osDrive = path.parse(osTmp).root.toLowerCase();              // e.g. "c:\"
+  const workspaceDrive = path.parse(workspaceRoot).root.toLowerCase(); // e.g. "d:\"
+
+  if (osDrive !== workspaceDrive) {
+    // Use a dedicated temp folder on the workspace drive to avoid running out
+    // of disk space on the system drive.
+    const altBase = path.join(workspaceDrive, 'mongo-test-tmp');
+    if (!fs.existsSync(altBase)) {
+      fs.mkdirSync(altBase, { recursive: true });
+    }
+    // Create a unique subdirectory for this test run
+    const unique = fs.mkdtempSync(path.join(altBase, 'run-'));
+    return unique;
+  }
+
+  return undefined; // let mongodb-memory-server pick its own tmpdir
+}
 
 /**
  * Start an in-memory MongoDB replica set and connect Mongoose to it.
@@ -24,7 +59,17 @@ let replSet;
  * for the whole suite, not just for isolated runs.
  */
 export async function setupTestDB() {
-  replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  const tmpDir = resolveMongoTmpDir();
+
+  const replSetOpts = { count: 1 };
+  // If we chose an alternate temp dir, provide it as a custom dbPath so
+  // mongod writes its data files there instead of to os.tmpdir().
+  const instanceOpts = tmpDir ? [{ dbPath: tmpDir }] : [];
+
+  replSet = await MongoMemoryReplSet.create({
+    replSet: replSetOpts,
+    instanceOpts,
+  });
   const uri = replSet.getUri();
   await mongoose.connect(uri);
 
@@ -42,7 +87,7 @@ export async function setupTestDB() {
 export async function teardownTestDB() {
   await mongoose.disconnect();
   if (replSet) {
-    await replSet.stop();
+    await replSet.stop({ doCleanup: true, force: true });
   }
 }
 

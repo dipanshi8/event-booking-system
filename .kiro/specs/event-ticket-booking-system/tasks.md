@@ -372,17 +372,17 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - Run the complete frontend suite; fix failures; commit milestone
     - _Requirements: 4.1–4.7, 5.1–5.6, 6.1–6.4, 7.1–7.4_
 
-- [ ] 15. Backend end-to-end integration workflows (TDD)
-  - [ ] 15.1 Critical workflow integration tests
+- [~] 15. Backend end-to-end integration workflows (TDD)
+  - [x] 15.1 Critical workflow integration tests
     - Write failing integration tests, then verify green: complete user booking flow (register -> login -> fetch events -> book -> verify seats decremented -> history -> cancel -> verify seats restored); admin event lifecycle (admin login -> create -> update -> add seats -> user books -> delete blocked with 409 and booking count -> user cancels -> delete succeeds -> event absent from `GET /events`); concurrent booking protection (20 parallel `POST /bookings` on a limited-seat event: `availableSeats >= 0` and `sum(confirmed.quantity) = totalCapacity - availableSeats`); duplicate detection (identical `POST /bookings` within 5 seconds -> 409 with `DUPLICATE_REQUEST`; succeeds after the window); authorization boundaries (non-admin gets 403 on `POST`, `PUT`, `PATCH add-seats`, `DELETE` event routes; unauthenticated gets 401 on `POST /bookings` and `GET /bookings/my-bookings`; cross-user cancellation gets 403)
     - _Requirements: 1.1, 2.1, 4.1, 4.6–4.7, 5.1, 5.5–5.6, 6.1, 6.3–6.4, 7.1–7.2, 7.3–7.4, 10.1–10.6, 11.1–11.3, 12.1–12.5, 13.1–13.7, 14.1–14.5_
 
-  - [ ] 15.2 Backend final verification
+  - [-] 15.2 Backend final verification
     - Ensure integration `beforeEach` clears all collections and admin users are seeded where needed; run the complete backend unit, property, and integration suites; fix any failures without weakening tests; commit milestone
     - _Requirements: 18.1–18.4_
 
 - [ ] 16. Final verification and git history
-  - [ ] 16.1 Full-stack verification and commit audit
+  - [~] 16.1 Full-stack verification and commit audit
     - Run the complete backend suites and the complete frontend suite; confirm exact pass counts
     - Verify git history contains meaningful feature-milestone commits covering backend services, API endpoints, admin seed, frontend pages, and final tests; add any missing milestone commits
     - Report final pass/fail counts for every suite

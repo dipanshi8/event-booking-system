@@ -25,6 +25,10 @@ export default defineWorkspace([
       hookTimeout: 120000,
       env: {
         JWT_SECRET: 'test-secret-key-for-integration-tests',
+        // Use the system MongoDB binary (8.0) which is on D: drive.
+        // The bundled binary download target is also on D:, but specifying the
+        // system binary avoids any version-mismatch issues.
+        MONGOMS_SYSTEM_BINARY: 'C:\\Program Files\\MongoDB\\Server\\8.0\\bin\\mongod.exe',
       },
     },
   },

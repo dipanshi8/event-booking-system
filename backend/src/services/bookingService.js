@@ -37,6 +37,24 @@ function isDuplicateKeyError(err) {
 }
 
 /**
+ * Detect a MongoDB WriteConflict error (code 112).
+ * Under high concurrency, multiple transactions can contend on the same
+ * document and MongoDB aborts the loser with WriteConflict. The correct
+ * response is to retry the transaction a small number of times.
+ */
+function isWriteConflict(err) {
+  if (!err) return false;
+  if (err.code === 112) return true;
+  if (err.errorLabels && Array.isArray(err.errorLabels) &&
+      err.errorLabels.includes('TransientTransactionError')) {
+    return true;
+  }
+  return typeof err.message === 'string' && err.message.includes('WriteConflict');
+}
+
+const MAX_TRANSACTION_RETRIES = 15;
+
+/**
  * Create a booking for the given event.
  *
  * All seat/booking writes happen inside a single transaction (Requirement 18.1):
@@ -106,74 +124,134 @@ export async function createBooking(userId, eventCode, quantity) {
     insertedOwnGuard = true;
   }
 
-  const session = await mongoose.startSession();
-  session.startTransaction();
+  // ------------------------------------------------------------------
+  // Step 2 & 3 — run inside a transaction with WriteConflict retry
+  //
+  // Under high concurrency, multiple transactions contend on the same event
+  // document. MongoDB aborts the loser with WriteConflict (error code 112,
+  // labelled TransientTransactionError). The standard recovery is to retry
+  // the entire transaction. We allow up to MAX_TRANSACTION_RETRIES attempts
+  // before giving up. If seats run out during retries we surface that as
+  // InsufficientSeatsError (409) rather than a 500.
+  // ------------------------------------------------------------------
+  let lastErr;
+  for (let attempt = 0; attempt < MAX_TRANSACTION_RETRIES; attempt++) {
+    const session = await mongoose.startSession();
+    session.startTransaction();
 
-  try {
-    // ------------------------------------------------------------------
-    // Step 2 — event lookup + atomic seat decrement (Requirements 10.8, 11.1, 11.2)
-    // ------------------------------------------------------------------
-    const event = await Event.findOne({ eventCode }, null, { session });
+    try {
+      // ----------------------------------------------------------------
+      // Step 2 — event lookup + atomic seat decrement (Reqs 10.8, 11.1, 11.2)
+      // ----------------------------------------------------------------
+      const event = await Event.findOne({ eventCode }, null, { session });
 
-    if (!event) {
+      if (!event) {
+        throw new NotFoundError('Event not found');
+      }
+
+      // The $gte guard in the filter makes the decrement atomic: if fewer than
+      // `quantity` seats remain, findOneAndUpdate matches nothing and returns null,
+      // so availableSeats can never become negative (Requirement 11.1).
+      const updatedEvent = await Event.findOneAndUpdate(
+        { eventCode, availableSeats: { $gte: quantity } },
+        { $inc: { availableSeats: -quantity } },
+        { new: true, session }
+      );
+
+      if (!updatedEvent) {
+        throw new InsufficientSeatsError(quantity, event.availableSeats);
+      }
+
+      // ----------------------------------------------------------------
+      // Step 3 — persist the booking with an event snapshot (Reqs 10.4, 10.5)
+      // ----------------------------------------------------------------
+      const createdBooking = await Booking.create(
+        [{
+          userId,
+          eventCode,
+          quantity,
+          totalPrice: updatedEvent.price * quantity,
+          status: 'confirmed',
+          bookingTimestamp: new Date(),
+          eventSnapshot: {
+            name: updatedEvent.name,
+            date: updatedEvent.date,
+            venue: updatedEvent.venue,
+            category: updatedEvent.category,
+            price: updatedEvent.price,
+          },
+        }],
+        { session }
+      );
+
+      await session.commitTransaction();
+      session.endSession();
+      // Mongoose resolves Model.create() with an array when given an array
+      // input; normalize to the single document either way.
+      return Array.isArray(createdBooking) ? createdBooking[0] : createdBooking;
+    } catch (err) {
+      // Full rollback: the seat decrement and booking insert are undone together
+      // (Requirements 12.4, 18.3).
+      try {
+        await session.abortTransaction();
+      } catch {
+        // ignore abort errors
+      }
+      session.endSession();
+
+      // Rethrow business errors immediately (no retry benefit)
+      if (
+        err instanceof NotFoundError ||
+        err instanceof InsufficientSeatsError ||
+        err instanceof DuplicateRequestError ||
+        err instanceof ValidationError
+      ) {
+        // Clean up guard for definitive errors
+        if (insertedOwnGuard) {
+          try { await BookingRequest.deleteOne({ userId, eventCode, quantity }); } catch {}
+        }
+        throw err;
+      }
+
+      // Retry on transient WriteConflict
+      if (isWriteConflict(err) && attempt < MAX_TRANSACTION_RETRIES - 1) {
+        lastErr = err;
+        // Small back-off to reduce contention on retry (exponential-ish)
+        await new Promise((resolve) => setTimeout(resolve, 20 * (attempt + 1)));
+        continue;
+      }
+
+      // Any other error or final retry: clean up guard and throw
+      if (insertedOwnGuard) {
+        try {
+          await BookingRequest.deleteOne({ userId, eventCode, quantity });
+        } catch {
+          // Best-effort cleanup — TTL also removes expired guards eventually.
+        }
+      }
+      throw err;
+    }
+  }
+
+  // If all retries were WriteConflicts, determine the right error to surface.
+  // Check if seats are still available; if not, this was effectively a contention
+  // issue where seats ran out — surface that as InsufficientSeatsError (409).
+  if (insertedOwnGuard) {
+    try {
+      await BookingRequest.deleteOne({ userId, eventCode, quantity });
+    } catch {}
+  }
+  if (lastErr && isWriteConflict(lastErr)) {
+    // Check if the event is sold out — if so, 409 is the right answer
+    const finalEvent = await Event.findOne({ eventCode });
+    if (!finalEvent) {
       throw new NotFoundError('Event not found');
     }
-
-    // The $gte guard in the filter makes the decrement atomic: if fewer than
-    // `quantity` seats remain, findOneAndUpdate matches nothing and returns null,
-    // so availableSeats can never become negative (Requirement 11.1).
-    const updatedEvent = await Event.findOneAndUpdate(
-      { eventCode, availableSeats: { $gte: quantity } },
-      { $inc: { availableSeats: -quantity } },
-      { new: true, session }
-    );
-
-    if (!updatedEvent) {
-      throw new InsufficientSeatsError(quantity, event.availableSeats);
+    if (finalEvent.availableSeats < quantity) {
+      throw new InsufficientSeatsError(quantity, finalEvent.availableSeats);
     }
-
-    // ------------------------------------------------------------------
-    // Step 3 — persist the booking with an event snapshot (Requirements 10.4, 10.5)
-    // ------------------------------------------------------------------
-    const createdBooking = await Booking.create(
-      [{
-        userId,
-        eventCode,
-        quantity,
-        totalPrice: updatedEvent.price * quantity,
-        status: 'confirmed',
-        bookingTimestamp: new Date(),
-        eventSnapshot: {
-          name: updatedEvent.name,
-          date: updatedEvent.date,
-          venue: updatedEvent.venue,
-          category: updatedEvent.category,
-          price: updatedEvent.price,
-        },
-      }],
-      { session }
-    );
-
-    await session.commitTransaction();
-    session.endSession();
-    // Mongoose resolves Model.create() with an array when given an array
-    // input; normalize to the single document either way.
-    return Array.isArray(createdBooking) ? createdBooking[0] : createdBooking;
-  } catch (err) {
-    // Full rollback: the seat decrement and booking insert are undone together
-    // (Requirements 12.4, 18.3). The guard entry is removed too so a failed
-    // booking never leaves a stale duplicate-request block behind.
-    await session.abortTransaction();
-    session.endSession();
-    if (insertedOwnGuard) {
-      try {
-        await BookingRequest.deleteOne({ userId, eventCode, quantity });
-      } catch {
-        // Best-effort cleanup — TTL also removes expired guards eventually.
-      }
-    }
-    throw err;
   }
+  throw lastErr;
 }
 
 /**
