@@ -25,6 +25,9 @@ beforeAll(async () => {
     // Model not yet implemented — tests that rely on `Event` will fail individually.
     Event = null;
   }
+  if (Event) {
+    await Event.syncIndexes();
+  }
 });
 
 afterAll(async () => {

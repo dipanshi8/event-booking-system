@@ -296,8 +296,8 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
   - [x] 5.4 Checkpoint â€” Ensure all event endpoint tests pass
     - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 6. Booking models (TDD: failing tests -> implementation)
-  - [~] 6.1 Booking and BookingRequest Mongoose models
+- [x] 6. Booking models (TDD: failing tests -> implementation)
+  - [x] 6.1 Booking and BookingRequest Mongoose models
     - Write failing unit tests for Booking schema: required fields (`userId`, `eventCode`, `quantity`, `totalPrice`, `bookingTimestamp`, `status`, `eventSnapshot`), status enum `['confirmed','cancelled']`, default status `'confirmed'`, `eventSnapshot` sub-schema with required `name`, `date`, `venue`, `category`, `price`
     - Write failing unit tests for BookingRequest schema: required fields (`userId`, `eventCode`, `quantity`, `expiresAt`), compound unique index `{ userId, eventCode, quantity }` rejects duplicate insert, TTL index on `expiresAt` with `expireAfterSeconds: 0`
     - Implement `src/models/Booking.js` with indexes `{ userId: 1 }`, `{ eventCode: 1 }`, compound `{ userId: 1, bookingTimestamp: -1 }`
@@ -305,19 +305,19 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - Run targeted model unit tests red -> green; commit milestone
     - _Requirements: 10.4, 10.5, 12.2, 12.3, 14.2, 14.3_
 
-- [ ] 7. Booking creation service (TDD)
-  - [~] 7.1 `bookingService.createBooking` unit tests and implementation
+- [x] 7. Booking creation service (TDD)
+  - [x] 7.1 `bookingService.createBooking` unit tests and implementation
     - Write failing unit tests: happy path (booking created with status `'confirmed'`, `availableSeats` decremented by exactly `quantity`, `eventSnapshot` captured at booking time, `totalPrice = price * quantity`); 404 on nonexistent `eventCode`; 409 `InsufficientSeatsError`; 409 `DuplicateRequestError` for identical active request within 5 seconds; stale `BookingRequest` (`expiresAt` in the past) is reclaimed atomically and booking proceeds; two simultaneous identical requests resolve to exactly one success and one `DuplicateRequestError`; 400 on `quantity` of 0, -1, 2.5; failed booking (insufficient seats) leaves no stale `BookingRequest`
     - Implement `src/services/bookingService.js` `createBooking`: MongoDB session + transaction; insert `BookingRequest` with `expiresAt = now + 5000` inside the transaction; on code 11000 fetch existing request and either throw `DuplicateRequestError` (active) or delete-and-reinsert (stale reclaim); `findOneAndUpdate` on Event `{ eventCode, availableSeats: { $gte: quantity } }` with `{ $inc: { availableSeats: -quantity } }`, throwing `InsufficientSeatsError` on null; insert Booking with captured snapshot; commit, aborting and rolling back all writes on any failure
     - Run targeted unit tests red -> green; commit milestone
     - _Requirements: 10.1–10.8, 11.1–11.3, 12.1–12.5, 18.1, 18.3_
 
-  - [~] 7.2 Property tests for booking creation
+  - [x] 7.2 Property tests for booking creation
     - Property 13 (seat decrement exact) and Property 18 (duplicate request rejection) as tagged fast-check property tests against the service with mocked models; include tag comments `// Feature: event-ticket-booking-system, Property 13: ...` and `// Property 18: ...`
     - _Requirements: 10.3, 12.1_
 
-- [ ] 8. Booking cancellation and history service (TDD)
-  - [~] 8.1 `cancelBooking` and `getUserBookings` unit tests and implementation
+- [x] 8. Booking cancellation and history service (TDD)
+  - [x] 8.1 `cancelBooking` and `getUserBookings` unit tests and implementation
     - Write failing unit tests for `cancelBooking`: happy path (status `'cancelled'`, `cancellationTimestamp` set, `availableSeats` restored by exactly `quantity`, atomically in a transaction); 404 nonexistent booking; 403 when `userId` does not own the booking; 400 when event date is in the past; 409 when already cancelled
     - Write failing unit tests for `getUserBookings`: returns only the requesting user's bookings ordered by `bookingTimestamp` descending; `eventSnapshot` fields present; empty array when no bookings; never returns another user's bookings
     - Implement both functions in `src/services/bookingService.js` using the transaction pattern from `updateEvent`/`deleteEvent`
@@ -325,64 +325,64 @@ Implement a full-stack event ticket booking system using Node.js/Express (backen
     - Run targeted unit and property tests red -> green; commit milestone
     - _Requirements: 13.1–13.7, 14.1–14.5, 18.2, 18.3_
 
-- [ ] 9. Booking API endpoints and admin seed script (TDD)
-  - [~] 9.1 Booking routes, controllers, and integration tests
+- [x] 9. Booking API endpoints and admin seed script (TDD)
+  - [x] 9.1 Booking routes, controllers, and integration tests
     - Write failing integration tests: `POST /bookings` (201 with decremented seats, 404 nonexistent event, 409 insufficient seats, 409 duplicate request within 5 seconds, 400 quantity 0/-1/2.5, 401 without JWT); `DELETE /bookings/:bookingId` (200 with restored seats, 403 cancelling another user's booking, 400 past event, 409 already cancelled, 404 nonexistent, 401 without JWT); `GET /bookings/my-bookings` (200 with own bookings including `eventSnapshot`, empty array, 401 without JWT)
     - Implement `src/routes/bookings.js`, `src/controllers/bookingController.js`, wire into `src/app.js` with `authenticateToken` on all booking routes
     - Run targeted integration tests red -> green; commit milestone
     - _Requirements: 10.1–10.8, 12.1–12.5, 13.1–13.7, 14.1–14.5_
 
-  - [~] 9.2 Admin seed script
+  - [x] 9.2 Admin seed script
     - Write failing tests: running the script creates a user with `role = 'admin'`; running twice is idempotent (no duplicate)
     - Implement `backend/scripts/seedAdmin.js` accepting email/password/name from env vars or CLI args, using `User.findOneAndUpdate` with `upsert: true`; not callable via any API endpoint
     - _Requirements: 3.1–3.3_
 
-- [ ] 10. Frontend foundation (TDD)
-  - [~] 10.1 API client, auth context, routing and protected routes
+- [x] 10. Frontend foundation (TDD)
+  - [x] 10.1 API client, auth context, routing and protected routes
     - Write failing tests: axios instance uses `VITE_API_BASE_URL`; request interceptor attaches `Authorization: Bearer <token>` when stored; 401 responses remove token and redirect to login; `ProtectedRoute` renders children with JWT and redirects to `/login` without; `AdminRoute` renders children for role `'admin'` and redirects to `/` otherwise; unauthenticated navigation to a protected route redirects to `/login`
     - Implement `frontend/src/api/client.js`, `frontend/src/context/AuthContext.jsx` (`login`, `logout`, `user`, `isAdmin`), routes in `App.jsx` for `/`, `/login`, `/register`, `/events/:eventCode`, `/bookings`, `/admin`, plus `ProtectedRoute` and `AdminRoute` components
     - Run frontend tests red -> green; commit milestone
     - _Requirements: 17.1–17.4_
 
-- [ ] 11. Frontend authentication pages (TDD)
-  - [~] 11.1 Register and Login pages
+- [x] 11. Frontend authentication pages (TDD)
+  - [x] 11.1 Register and Login pages
     - Write failing tests: register form submits to `POST /auth/register` with inline validation errors (email format, password length) and 409 conflict message; login form submits to `POST /auth/login`, stores JWT, displays 401 message, redirects on success
     - Implement `RegisterPage.jsx`, `LoginPage.jsx`, `src/api/auth.js` (`register`, `login`)
     - Run frontend tests red -> green; commit milestone
     - _Requirements: 1.1–1.5, 2.1–2.4, 15.1_
 
-- [ ] 12. Frontend event listing and detail (TDD)
-  - [~] 12.1 Events listing page and Event detail page
+- [x] 12. Frontend event listing and detail (TDD)
+  - [x] 12.1 Events listing page and Event detail page
     - Write failing tests: listing calls `GET /events` on mount and renders upcoming events; filter inputs update query parameters and re-fetch; detail page calls `GET /events/:eventCode` with correct code and renders details including `availableSeats`; 404 renders an appropriate message
     - Implement `EventsPage.jsx` with filter controls (search, venue, category, date range, price range), `EventDetailPage.jsx` with book button, `src/api/events.js` (`getEvents`, `getEvent`)
     - Run frontend tests red -> green; commit milestone
     - _Requirements: 8.1–8.3, 9.1–9.8_
 
-- [ ] 13. Frontend booking flow and history (TDD)
-  - [~] 13.1 Booking form, confirmation, history and cancellation
+- [x] 13. Frontend booking flow and history (TDD)
+  - [x] 13.1 Booking form, confirmation, history and cancellation
     - Write failing tests: booking form submits `POST /bookings` with correct `eventCode` and `quantity`, displays 409 insufficient-seats and duplicate-request messages, blocks non-positive quantity client-side; history page calls `GET /bookings/my-bookings` on mount, shows `eventSnapshot` name/date, quantity, `totalPrice`, status; cancel button only for confirmed bookings of future events; cancel click calls `DELETE /bookings/:bookingId`; 409 already-cancelled and 400 past-event errors display correctly
     - Implement `BookingForm.jsx`, booking confirmation view with `eventSnapshot` details, `BookingHistoryPage.jsx`, cancel confirmation modal calling `deleteBooking`, and `src/api/bookings.js` (`createBooking`, `deleteBooking`, `getMyBookings`)
     - Run frontend tests red -> green; commit milestone
     - _Requirements: 10.1–10.8, 12.1, 13.1–13.7, 14.1–14.3_
 
-- [ ] 14. Frontend admin dashboard (TDD)
-  - [~] 14.1 Admin event management dashboard
+- [x] 14. Frontend admin dashboard (TDD)
+  - [x] 14.1 Admin event management dashboard
     - Write failing tests: admin list shows all events including past ones with Create/Edit/Add Seats/Delete actions; Create Event form submits `POST /events` with required fields; Edit form pre-populates and submits `PUT /events/:eventCode`; Add Seats submits `PATCH /events/:eventCode/add-seats` with positive integer; delete shows 409 confirmed-booking count inline and removes event on success
     - Implement `AdminPage.jsx`, shared `EventForm.jsx`, `AddSeatsForm.jsx`, admin functions in `src/api/events.js` (`createEvent`, `updateEvent`, `addSeats`, `deleteEvent`) with inline API error display
     - Run the complete frontend suite; fix failures; commit milestone
     - _Requirements: 4.1–4.7, 5.1–5.6, 6.1–6.4, 7.1–7.4_
 
 - [ ] 15. Backend end-to-end integration workflows (TDD)
-  - [~] 15.1 Critical workflow integration tests
+  - [ ] 15.1 Critical workflow integration tests
     - Write failing integration tests, then verify green: complete user booking flow (register -> login -> fetch events -> book -> verify seats decremented -> history -> cancel -> verify seats restored); admin event lifecycle (admin login -> create -> update -> add seats -> user books -> delete blocked with 409 and booking count -> user cancels -> delete succeeds -> event absent from `GET /events`); concurrent booking protection (20 parallel `POST /bookings` on a limited-seat event: `availableSeats >= 0` and `sum(confirmed.quantity) = totalCapacity - availableSeats`); duplicate detection (identical `POST /bookings` within 5 seconds -> 409 with `DUPLICATE_REQUEST`; succeeds after the window); authorization boundaries (non-admin gets 403 on `POST`, `PUT`, `PATCH add-seats`, `DELETE` event routes; unauthenticated gets 401 on `POST /bookings` and `GET /bookings/my-bookings`; cross-user cancellation gets 403)
     - _Requirements: 1.1, 2.1, 4.1, 4.6–4.7, 5.1, 5.5–5.6, 6.1, 6.3–6.4, 7.1–7.2, 7.3–7.4, 10.1–10.6, 11.1–11.3, 12.1–12.5, 13.1–13.7, 14.1–14.5_
 
-  - [~] 15.2 Backend final verification
+  - [ ] 15.2 Backend final verification
     - Ensure integration `beforeEach` clears all collections and admin users are seeded where needed; run the complete backend unit, property, and integration suites; fix any failures without weakening tests; commit milestone
     - _Requirements: 18.1–18.4_
 
 - [ ] 16. Final verification and git history
-  - [~] 16.1 Full-stack verification and commit audit
+  - [ ] 16.1 Full-stack verification and commit audit
     - Run the complete backend suites and the complete frontend suite; confirm exact pass counts
     - Verify git history contains meaningful feature-milestone commits covering backend services, API endpoints, admin seed, frontend pages, and final tests; add any missing milestone commits
     - Report final pass/fail counts for every suite

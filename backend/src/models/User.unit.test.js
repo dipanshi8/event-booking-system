@@ -19,12 +19,14 @@ let User;
 beforeAll(async () => {
   await setupTestDB();
   try {
-    // Dynamic import so a missing file causes test failures, not a suite crash.
     const mod = await import('./User.js');
     User = mod.default;
   } catch {
     // Model not yet implemented — tests that rely on `User` will fail individually.
     User = null;
+  }
+  if (User) {
+    await User.syncIndexes();
   }
 });
 
