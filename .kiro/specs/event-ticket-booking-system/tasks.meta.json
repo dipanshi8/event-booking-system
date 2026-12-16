@@ -1201,6 +1201,11 @@
         "executionId": "93d0d1e9-e6c5-4854-aab1-c0c8254861c6",
         "chatSessionId": "sess_9cb2cbcf-6501-4f90-b047-c6b86d1378ab",
         "timestamp": 1797353061618
+      },
+      {
+        "executionId": "93d0d1e9-e6c5-4854-aab1-c0c8254861c6",
+        "chatSessionId": "sess_9cb2cbcf-6501-4f90-b047-c6b86d1378ab",
+        "timestamp": 1797353245794
       }
     ],
     "16.1 Full-stack verification and commit audit": [
@@ -1276,6 +1281,13 @@
         "executionId": "af04ee1c-b00d-41f1-9524-c5873d0ef433",
         "chatSessionId": "sess_68a12b11-8790-43fb-9d64-dc2c7bdb6e8e",
         "timestamp": 1797170886918
+      }
+    ],
+    "15. Backend end-to-end integration workflows (TDD)": [
+      {
+        "executionId": "93d0d1e9-e6c5-4854-aab1-c0c8254861c6",
+        "chatSessionId": "sess_9cb2cbcf-6501-4f90-b047-c6b86d1378ab",
+        "timestamp": 1797353246309
       }
     ]
   }
